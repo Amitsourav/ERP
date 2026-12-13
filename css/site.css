@@ -1120,3 +1120,12 @@ fieldset.fld{border:0;margin:0;padding:0}
 .fq-list summary{font-size:18px}
 @media(max-width:900px){.fq{grid-template-columns:minmax(0,1fr)}.fq-help{display:contents}.fq-help h2,.fq-help .eyebrow{order:-2}.fq-card{order:2;margin-top:8px}.fq-main{order:1}.fq{display:flex;flex-direction:column;gap:20px}.fq-help .eyebrow{margin-bottom:-12px}}
 @media(max-width:900px){.fq-list details[open]{margin:6px 0;padding:0 16px}}
+
+/* Hero performance: no per-frame CSS mask. Same soft edges drawn by a static overlay on its own layer. */
+.hv-stage{-webkit-mask-image:none!important;mask-image:none!important;contain:paint}
+.hv-v{transition:none;transform:translateZ(0);backface-visibility:hidden}
+.hv-stage::after{content:"";position:absolute;inset:-1px;pointer-events:none;z-index:1;transform:translateZ(0);
+  background:linear-gradient(90deg,var(--bg) 0,transparent 7%,transparent 93%,var(--bg) 100%),linear-gradient(180deg,var(--bg) 0,transparent 8%,transparent 92%,var(--bg) 100%)}
+@media(max-width:960px){.hv-stage::after{background:linear-gradient(180deg,var(--bg) 0,transparent 12%,transparent 86%,var(--bg) 100%)}}
+/* lighter frosted header: less blur work while the video plays underneath */
+.hdr{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);background:color-mix(in srgb,var(--bg) 90%,transparent)}

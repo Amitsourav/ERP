@@ -132,24 +132,29 @@ const HV = [
   { id: 'priya', who: 'Priya', role: 'Parent', time: '10:15 AM', note: ['WhatsApp from school', '₹12,500 fees received · Homework: Maths sheet 4'], at: 2.2, pos: 'left:4%;bottom:20%' }
 ];
 function hvInit() {
-  const vs = [...document.querySelectorAll('.hv-v')], tabs = [...document.querySelectorAll('.hv-tabs button')], note = document.getElementById('hvNote');
-  if (!vs.length) return;
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let cur = 0, shown = false;
+  const v = document.getElementById('hvV'), tabs = [...document.querySelectorAll('.hv-tabs button')], note = document.getElementById('hvNote');
+  if (!v) return;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches, SEG = 5;
+  const small = matchMedia('(max-width: 700px)').matches || (navigator.connection && (navigator.connection.saveData || /2g|3g/.test(navigator.connection.effectiveType || '')));
+  v.src = small ? 'media/hero-sm.mp4' : 'media/hero.mp4';
+  let cur = -1, shown = false, visible = true, raf = 0;
   const show = i => { const c = HV[i]; note.querySelector('b').textContent = c.note[0]; note.querySelector('span').textContent = c.note[1]; note.style.cssText = c.pos; note.hidden = false; note.classList.remove('pop'); void note.offsetWidth; note.classList.add('pop'); };
-  const go = i => {
-    vs[cur].pause(); vs[cur].classList.remove('on'); cur = i; shown = false; note.hidden = true;
-    tabs.forEach((t, k) => { t.setAttribute('aria-selected', k === i); t.querySelector('i').style.setProperty('--p', k < i ? 1 : 0); });
-    const v = vs[i]; v.classList.add('on');
-    if (still) { show(i); return; }
-    v.currentTime = 0; v.play().catch(() => show(i));
-  };
-  vs.forEach((v, i) => {
-    v.addEventListener('timeupdate', () => { if (i !== cur) return; tabs[i].querySelector('i').style.setProperty('--p', v.currentTime / (v.duration || 5)); if (!shown && v.currentTime >= HV[i].at) { shown = true; show(i); } });
-    v.addEventListener('ended', () => i === cur && go((i + 1) % vs.length));
-  });
-  tabs.forEach(t => t.onclick = () => go(+t.dataset.i));
-  go(0);
+  const seg = i => { cur = i; shown = false; note.hidden = true; tabs.forEach((t, k) => { t.setAttribute('aria-selected', k === i); t.querySelector('i').style.setProperty('--p', k < i ? 1 : 0); }); };
+  /* one requestAnimationFrame loop instead of timeupdate: smooth progress, no layout work per video frame */
+  const tick = () => { raf = 0; if (v.paused) return; const t = v.currentTime, i = Math.min(2, Math.floor(t / SEG)), local = t - i * SEG;
+    if (i !== cur) seg(i);
+    tabs[i].querySelector('i').style.setProperty('--p', Math.min(1, local / SEG));
+    if (!shown && local >= HV[i].at) { shown = true; show(i); }
+    raf = requestAnimationFrame(tick); };
+  const play = () => { if (still || !visible || document.hidden) return; v.play().then(() => { if (!raf) raf = requestAnimationFrame(tick); }).catch(() => {}); };
+  const pause = () => { v.pause(); if (raf) cancelAnimationFrame(raf); raf = 0; };
+  tabs.forEach(t => t.onclick = () => { const i = +t.dataset.i; seg(i); v.currentTime = i * SEG + .01; if (still) show(i); else play(); });
+  /* pause when the hero is off screen or the tab is hidden: frees the CPU for the rest of the page */
+  new IntersectionObserver(es => { visible = es[0].isIntersecting; visible ? play() : pause(); }, { threshold: .15 }).observe(v);
+  document.addEventListener('visibilitychange', () => document.hidden ? pause() : play());
+  seg(0);
+  if (still) { show(0); return; }
+  v.addEventListener('canplay', play, { once: true }); play();
 }
 
 /* Home H3: platform dashboard preview */
@@ -290,7 +295,7 @@ pages.home = () => `
 <ul class="hv-facts"><li>17 modules</li><li>6 AI services</li><li>WhatsApp updates for parents</li></ul>
 <div class="ctas"><a class="btn" href="#demo">Book a demo</a><a class="link" href="#modules">Explore the platform</a></div></div>
 <div class="hv">
-  <div class="hv-box"><div class="hv-stage">${HV.map((c, i) => `<video class="hv-v${i ? '' : ' on'}" src="media/hero-${c.id}.mp4" poster="media/hero-${c.id}.jpg" muted playsinline preload="${i ? 'metadata' : 'auto'}" aria-hidden="true"></video>`).join('')}</div>
+  <div class="hv-box"><div class="hv-stage"><video class="hv-v on" id="hvV" poster="media/hero-amit.jpg" muted playsinline loop preload="auto" aria-hidden="true" disablepictureinpicture></video></div>
     <div class="nw hv-note" id="hvNote" hidden><b></b><span></span></div></div>
   <div class="hv-tabs" role="tablist" aria-label="One morning with EduAI">${HV.map((c, i) => `<button role="tab" aria-selected="${!i}" data-i="${i}"><i style="--p:0"></i><b>${c.who}</b><span>${c.role} · ${c.time}</span></button>`).join('')}</div>
 </div></div></section>
