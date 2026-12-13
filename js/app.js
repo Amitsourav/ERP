@@ -135,8 +135,18 @@ function hvInit() {
   const v = document.getElementById('hvV'), tabs = [...document.querySelectorAll('.hv-tabs button')], note = document.getElementById('hvNote');
   if (!v) return;
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, SEG = 5;
-  const small = matchMedia('(max-width: 700px)').matches || (navigator.connection && (navigator.connection.saveData || /2g|3g/.test(navigator.connection.effectiveType || '')));
-  v.src = small ? 'media/hero-sm.mp4' : 'media/hero.mp4';
+  const nc = navigator.connection || {};
+  const small = matchMedia('(max-width: 700px)').matches || nc.saveData || /2g|3g/.test(nc.effectiveType || '') || (nc.downlink && nc.downlink < 2);
+  const tiny = nc.saveData || /2g/.test(nc.effectiveType || '') || (nc.downlink && nc.downlink < .8);
+  const TIERS = ['media/hero.mp4', 'media/hero-sm.mp4', 'media/hero-xs.mp4'];
+  let tier = tiny ? 2 : small ? 1 : 0;
+  v.src = TIERS[tier];
+  /* adaptive fallback: if the big file stalls during normal playback, continue from the same moment on the small file */
+  let stallT = 0, seeking = false;
+  v.addEventListener('seeking', () => { seeking = true; }); v.addEventListener('seeked', () => { seeking = false; });
+  v.addEventListener('waiting', () => { if (seeking || v.currentTime < .2) return; clearTimeout(stallT); stallT = setTimeout(() => {
+    if (v.readyState >= 3 || tier >= 2) return; const t = v.currentTime; v.src = TIERS[++tier]; v.addEventListener('loadedmetadata', () => { v.currentTime = t; play(); }, { once: true }); }, 1200); });
+  v.addEventListener('playing', () => clearTimeout(stallT));
   let cur = -1, shown = false, visible = true, raf = 0;
   const show = i => { const c = HV[i]; note.querySelector('b').textContent = c.note[0]; note.querySelector('span').textContent = c.note[1]; note.style.cssText = c.pos; note.hidden = false; note.classList.remove('pop'); void note.offsetWidth; note.classList.add('pop'); };
   const seg = i => { cur = i; shown = false; note.hidden = true; tabs.forEach((t, k) => { t.setAttribute('aria-selected', k === i); t.querySelector('i').style.setProperty('--p', k < i ? 1 : 0); }); };
