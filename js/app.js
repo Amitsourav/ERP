@@ -255,8 +255,8 @@ const OBSTEPS = [
 ];
 function obInit() {
   const box = $('#ob'); if (!box) return; const steps = $$('.ob-s'), times = [0, 5, 15, 45, 55]; let tm = [];
-  const count = () => { const n = $('#obN'); let v = 0; const go = () => { v = Math.min(1325, v + 53); n.textContent = v.toLocaleString('en-IN'); if (v < 1325) tm.push(setTimeout(go, 28)); }; go(); };
-  const at = k => { steps.forEach((s, i) => s.classList.toggle('on', i <= k)); steps.forEach((s, i) => s.classList.toggle('now', i === k)); $('#obT').textContent = times[k]; $('#obFill').style.width = (k / 4 * 100) + '%'; if (k === 3) count(); if (k === 4) box.classList.add('done'); const ol = $('.ob-steps'); if (ol.scrollWidth > ol.clientWidth + 4 && !ol.dataset.touched) ol.scrollTo({ left: steps[k].offsetLeft - 20, behavior: 'smooth' }); };
+  const count = () => { const n = $('#obN'); let v = 0; const go = () => { if (!n.isConnected) return; v = Math.min(1325, v + 53); n.textContent = v.toLocaleString('en-IN'); if (v < 1325) tm.push(setTimeout(go, 28)); }; go(); };
+  const at = k => { if (!box.isConnected) return; steps.forEach((s, i) => s.classList.toggle('on', i <= k)); steps.forEach((s, i) => s.classList.toggle('now', i === k)); $('#obT').textContent = times[k]; $('#obFill').style.width = (k / 4 * 100) + '%'; if (k === 3) count(); if (k === 4) box.classList.add('done'); const ol = $('.ob-steps'); if (ol.scrollWidth > ol.clientWidth + 4 && !ol.dataset.touched) ol.scrollTo({ left: steps[k].offsetLeft - 20, behavior: 'smooth' }); };
   const run = () => { tm.forEach(clearTimeout); tm = []; box.classList.remove('done'); $('#obN').textContent = '0'; steps.forEach(s => s.classList.remove('on', 'now')); [0, 1, 2, 3, 4].forEach(k => tm.push(setTimeout(() => at(k), 400 + k * 1100))); };
   $('#obR').onclick = () => { delete $('.ob-steps').dataset.touched; run(); };
   $('.ob-steps').addEventListener('touchstart', e => { e.currentTarget.dataset.touched = 1; }, { passive: true });
@@ -268,7 +268,7 @@ function crInit() {
   const box = $('#cr'); if (!box) return;
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) { box.classList.add('go', 'still'); return; }
   const n = $('#crN'); n.textContent = '0';
-  const io = new IntersectionObserver(es => { if (!es[0].isIntersecting) return; io.disconnect(); box.classList.add('go'); TRUST.forEach((_, i) => setTimeout(() => { n.textContent = i + 1; }, 300 + i * 180)); }, { threshold: .35 }); io.observe(box);
+  const io = new IntersectionObserver(es => { if (!es[0].isIntersecting) return; io.disconnect(); box.classList.add('go'); TRUST.forEach((_, i) => setTimeout(() => { if (n.isConnected) n.textContent = i + 1; }, 300 + i * 180)); }, { threshold: .35 }); io.observe(box);
 }
 
 const FQCATS = [['Getting started', [0, 1, 2, 4]], ['Data and safety', [5, 6, 7]], ['Features', [3, 8, 9]]];
@@ -348,26 +348,7 @@ pages.home = () => `
 
 <section class="band grband" aria-labelledby="grH"><div class="wrap">
 <div class="aihead grhead"><div><span class="eyebrow">NEP 2020 and CBSE</span><h2 id="grH">Built around how children actually learn.</h2></div><p>From play in Class 1 to stream choices in Class 11, EduAI changes with each stage, the way NEP 2020 and CBSE describe it. Drag to watch Amit grow.</p></div>
-<div class="gr" id="gr" style="--sc:#2251FF">
-  <div class="grstage">
-    <div class="grpic"><span class="grblob"></span><img id="grImg" src="media/grow/3-middle.webp" alt="" width="400" height="640" decoding="async"></div>
-    <div class="grtxt" aria-live="polite">
-      <div class="grtop"><b class="grclass" id="grV">Class 6</b><span class="grpill" id="grS"></span></div>
-      <p class="grhow" id="grT"></p>
-      <p class="grlab">How children are assessed</p><ul class="grlist" id="grA"></ul>
-      <div class="grai"><span>AI</span><p id="grAI"></p></div>
-    </div>
-  </div>
-  <div class="grtrack">
-    <button class="grplay" id="grP" type="button" aria-label="Play through the stages">▶</button>
-    <div class="grrail">
-      <div class="grnums" aria-hidden="true">${[...Array(12)].map((_, i) => `<span style="--i:${i}">${i + 1}</span>`).join('')}</div>
-      <input class="grrange" id="grR" type="range" min="1" max="12" value="6" aria-label="Class" aria-valuetext="Class 6">
-      <div class="grsegs">${D.stages.map(st => `<button type="button" data-c="${st.r[0]}" style="--a:${st.r[0]};--b:${st.r[1]}">${esc(st.name.split(' (')[0])}</button>`).join('')}</div>
-    </div>
-  </div>
-</div>
-</div></section>
+${growHtml()}</div></section>
 
 <section class="band grey prband"><div class="wrap">${sh('Products', 'Five products. One connected school.', '', `<a class="link" href="#products">All products</a>`)}
 <div class="pb">${PBENTO.map(([id, cls, line, who, vis]) => `<a class="pt ${cls}" href="#p-${id}"><div class="pt-h">${chip(PR[id].icon)}<div><h3>${esc(PR[id].name)}</h3><p>${esc(line)}</p><small>${esc(who)}</small></div></div><div class="pt-v">${vis()}</div><span class="pt-go" aria-hidden="true">›</span></a>`).join('')}</div>
@@ -386,11 +367,7 @@ ${sh('For everyone in school', 'One moment, four screens.', '7:46 AM. Amit taps 
 
 <section class="band grey obband" aria-labelledby="obH"><div class="wrap">
 <div class="aihead obhead"><div><span class="eyebrow">Onboarding</span><h2 id="obH">From sign-up to live in under an hour.</h2></div><p>No months-long implementation and no IT team. Your admin follows a guided wizard, and parents get their login on WhatsApp the same day.</p></div>
-<div class="ob" id="ob">
-  <div class="ob-top"><div class="ob-clock" aria-hidden="true"><span id="obT">0</span><small>min</small></div><div class="ob-rail"><i id="obFill"></i></div><button type="button" class="rf-replay" id="obR">Replay</button></div>
-  <ol class="ob-steps">${OBSTEPS.map(([t, h, vis], i) => `<li class="ob-s" style="--d:${i}"><p class="ob-t">${t === 0 ? 'Start' : t + ' min'}</p><h3>${esc(h)}</h3><div class="ob-v">${vis}</div></li>`).join('')}</ol>
-  <div class="ob-foot"><ul>${['Excel templates for students, staff and fees', 'No IT team needed', 'Hindi and English for parents'].map(x => `<li>${x}</li>`).join('')}</ul><a class="link" href="#go-live">See how onboarding works</a></div>
-</div></div></section>
+${obHtml()}</div></section>
 
 <section class="band crband"><div class="wrap">${sh('Trust', 'Compliance built in. Data that stays in India.', '', `<a class="link" href="#security">Security and compliance</a>`)}
 <div class="cr" id="cr">
@@ -440,35 +417,194 @@ pages.home.init = () => {
 
 };
 
-/* Modules index */
-pages.modules = () => `${centerHero([[null, 'Modules']], 'Seventeen modules, built around Indian rules.', 'RTE, UDISE+, APAAR, CBSE norms, state fee acts, GST and court rulings on fees are part of the product, not an afterthought. Every module feeds one database, so nothing is entered twice.',
-  `<div class="ctas"><label class="search" for="mq" style="flex:1">${ic('search')}<input id="mq" type="search" placeholder="Search features: TC, UPI, biometric, RTE…" autocomplete="off"></label></div><p class="note" id="mqN" style="margin-top:12px;min-height:1.4em"></p>`)}
-<section class="band" style="padding-top:0"><div class="wrap">${GROUPS.map(([g, ids]) => `<div class="mgrp" style="margin-top:48px"><h2 style="font-size:28px;margin-bottom:22px">${g}</h2><div class="g3">${ids.map(id => modCard(M[id])).join('')}</div></div>`).join('')}</div></section>${ctaBand()}`;
+/* shared with the home page */
+const growHtml = () => `<div class="gr" id="gr" style="--sc:#2251FF">
+  <div class="grstage">
+    <div class="grpic"><span class="grblob"></span><img id="grImg" src="media/grow/3-middle.webp" alt="" width="400" height="640" decoding="async"></div>
+    <div class="grtxt" aria-live="polite">
+      <div class="grtop"><b class="grclass" id="grV">Class 6</b><span class="grpill" id="grS"></span></div>
+      <p class="grhow" id="grT"></p>
+      <p class="grlab">How children are assessed</p><ul class="grlist" id="grA"></ul>
+      <div class="grai"><span>AI</span><p id="grAI"></p></div>
+    </div>
+  </div>
+  <div class="grtrack">
+    <button class="grplay" id="grP" type="button" aria-label="Play through the stages">▶</button>
+    <div class="grrail">
+      <div class="grnums" aria-hidden="true">${[...Array(12)].map((_, i) => `<span style="--i:${i}">${i + 1}</span>`).join('')}</div>
+      <input class="grrange" id="grR" type="range" min="1" max="12" value="6" aria-label="Class" aria-valuetext="Class 6">
+      <div class="grsegs">${D.stages.map(st => `<button type="button" data-c="${st.r[0]}" style="--a:${st.r[0]};--b:${st.r[1]}">${esc(st.name.split(' (')[0])}</button>`).join('')}</div>
+    </div>
+  </div>
+</div>
+`;
+const obHtml = () => `<div class="ob" id="ob">
+  <div class="ob-top"><div class="ob-clock" aria-hidden="true"><span id="obT">0</span><small>min</small></div><div class="ob-rail"><i id="obFill"></i></div><button type="button" class="rf-replay" id="obR">Replay</button></div>
+  <ol class="ob-steps">${OBSTEPS.map(([t, h, vis], i) => `<li class="ob-s" style="--d:${i}"><p class="ob-t">${t === 0 ? 'Start' : t + ' min'}</p><h3>${esc(h)}</h3><div class="ob-v">${vis}</div></li>`).join('')}</ol>
+  <div class="ob-foot"><ul>${['Excel templates for students, staff and fees', 'No IT team needed', 'Hindi and English for parents'].map(x => `<li>${x}</li>`).join('')}</ul><a class="link" href="#go-live">See how onboarding works</a></div>
+</div>`;
+
+/* ===================================================================================
+   Inner pages v3: every page is built from the same blocks as the home page.
+   Hero with a pill and tick facts + a large tinted visual, colourful stat tiles,
+   split section heads, tinted cards with solid icon squares, one dark navy band,
+   the compliance report card, the people row and a "Keep exploring" strip.
+   Each family has its own accent colour (--c), so pages feel related but distinct.
+   =================================================================================== */
+
+/* Accent colours, the same ones the home page uses for products and people */
+const GRPC = { Academics: '#2251FF', Operations: '#0E8F7C', 'Engagement and platform': '#7C3AED' };
+const PRODC = { 'admin-portal': '#2251FF', 'eduai-app': '#0E8F7C', 'school-page': '#F59E0B', chains: '#7C3AED', integrations: '#DB2777' };
+const AIC = { academic: '#2251FF', career: '#7C3AED', engagement: '#F59E0B', health: '#DB2777', social: '#0E8F7C', wellbeing: '#0891B2' };
+const grpOf = id => GROUPS.find(g => g[1].includes(id))[0];
+const modC = id => GRPC[grpOf(id)];
+const roleC = id => RPEOPLE[id][4];
+
+/* How the pieces connect: used to link every page to the pages around it */
+const MOD_AI = { students: ['career', 'social'], fees: ['engagement'], attendance: ['engagement', 'wellbeing'], exams: ['academic', 'career'], communication: ['engagement'], timetable: ['academic'], hr: ['academic'], admissions: ['engagement'], transport: ['wellbeing'], library: ['academic'], inventory: ['health'], hostel: ['health', 'wellbeing'], canteen: ['health'], reports: ['academic', 'engagement'], parentapp: ['engagement'], website: ['engagement'], multischool: ['academic', 'engagement'] };
+const AI_ROLES = { academic: ['for-teachers', 'for-students', 'for-parents'], career: ['for-students', 'for-parents', 'for-teachers'], engagement: ['for-principals', 'for-teachers', 'for-parents'], health: ['for-parents', 'for-principals', 'for-students'], social: ['for-teachers', 'for-parents', 'for-students'], wellbeing: ['for-principals', 'for-parents', 'for-teachers'] };
+const ROLE_PROD = { 'for-principals': ['admin-portal', 'chains', 'integrations'], 'for-teachers': ['eduai-app', 'admin-portal'], 'for-parents': ['eduai-app', 'school-page'], 'for-students': ['eduai-app'] };
+const WA_MOD = { Admissions: 'admissions', Daily: 'attendance', Fees: 'fees', Academic: 'exams', 'Canteen and hostel': 'canteen' };
+const aiMods = aid => D.modules.filter(m => (MOD_AI[m.id] || []).includes(aid));
+const prodsOf = mid => { const p = Object.keys(PRODMODS).filter(k => PRODMODS[k].includes(mid)); return p.length ? p : ['admin-portal']; };
+const rolesOf = mid => { const r = D.roles.filter(x => x.mods.includes(mid)).map(x => x.id); return r.length ? r : ['for-principals']; };
+const prodRoles = pid => Object.keys(ROLE_PROD).filter(r => ROLE_PROD[r].includes(pid));
+const roleAI = rid => D.ai.filter(a => AI_ROLES[a.id].includes(rid));
+
+/* ---------- blocks ---------- */
+/* showcase: a list on the left, a large screen on the right that follows the selected item (and moves on by itself) */
+const SCV = [
+  [/fee|pay|upi|receipt|concession|collection|refund|tally|gst/i, () => card1(MK.receipt)],
+  [/bus|route|driver|transport|gps|trip/i, () => card1(MK.bus)],
+  [/attendance|present|absent|biometric|rfid/i, () => card1(MK.att)],
+  [/timetable|substitut|period/i, () => card1(MK.tt)],
+  [/result|report|marks|exam|grade|progress/i, () => card1(MK.report)],
+  [/canteen|wallet|food|meal|allerg/i, () => card1(MK.wallet)],
+  [/admission|enquir|lottery|seat/i, () => card1(MK.pipe)],
+  [/branch|chain|multi/i, () => card1(MK.chains)],
+  [/website|domain|disclosure/i, MK.site],
+  [/health|fitness|sport/i, () => card1(MK.health)],
+  [/aptitude|career|stream/i, () => card1(MK.radar)],
+  [/engag/i, () => card1(MK.gauge)],
+  [/wellbeing|counsel/i, () => card1(MK.well)],
+  [/social|behaviour/i, () => card1(MK.social)],
+  [/\bai\b|insight|misconcept|concept|spots/i, () => card1(MK.concept)],
+  [/homework|whatsapp|message|parent|welcome|notif|sms|famil|guardian|sibling|language|hindi|children/i, () => MK.app()],
+  [/secur|encrypt|audit|consent|access|privacy|india|server|deletion|lock|password|otp|login|offline|safety|pocso/i, MK.sec],
+  [/dashboard|principal|compliance|udise|admin|install|browser|excel|template|teacher/i, MK.dash]
+];
+const scVis = (text, fb) => { const hit = SCV.find(([re]) => re.test(text)); return hit ? hit[1]() : (fb ? fb() : MK.dash()); };
+/* items: [icon, title, text, visual html] */
+const showcase = (items, c, label = 'Features') => `<div class="scx" style="--c:${c}" data-scx><div class="scx-l" role="tablist" aria-label="${esc(label)}">${items.map(([i, t, d], k) => `<button type="button" role="tab" aria-selected="${k === 0}" data-k="${k}">${chip(i)}<span><b>${esc(t)}</b>${d ? `<small>${esc(d)}</small>` : ''}</span><span class="scx-bar" aria-hidden="true"><i></i></span></button>`).join('')}</div>
+<div class="scx-r" aria-live="polite">${items.map(([, , , v], k) => `<div class="scx-p"${k ? ' hidden' : ''}>${v}</div>`).join('')}</div></div>`;
+const scxInit = () => $$('[data-scx]').forEach(box => { if (box.dataset.on) return; box.dataset.on = 1;
+  const bs = $$('.scx-l button', box), ps = $$('.scx-p', box); let cur = 0, tm, paused = false, seen = false;
+  const auto = !RM && bs.length > 1;
+  const show = (k, user) => { cur = k; bs.forEach((b, j) => b.setAttribute('aria-selected', j === k)); ps.forEach((p, j) => { p.hidden = j !== k; }); clearTimeout(tm); if (user) { paused = true; box.classList.remove('live'); } if (auto && !paused && seen) tm = setTimeout(() => box.isConnected && show((cur + 1) % bs.length), 5000); };
+  box.addEventListener('click', e => { const b = e.target.closest('.scx-l button'); if (b) show(+b.dataset.k, true); });
+  box.addEventListener('keydown', e => { if (!e.target.closest('.scx-l')) return; const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); const k = (cur + d + bs.length) % bs.length; show(k, true); bs[k].focus(); } });
+  const io = new IntersectionObserver(es => { seen = es[0].isIntersecting; box.classList.toggle('live', seen && auto && !paused); if (seen && auto && !paused) show(cur); else clearTimeout(tm); }, { threshold: .35 }); io.observe(box); });
+/* at-a-glance hero: title and intro, then one panel with the live screen, key numbers and the facts, plus jump links */
+const ihPeople = ids => `<div class="ih-pp">${ids.map(r => { const [img, who, role, , rc] = RPEOPLE[r]; return `<a href="#${r}" style="--c:${rc}" title="${esc(R[r].name)}"><span class="rf-av" style="background-image:url(media/roles/${img}.webp)" aria-hidden="true"></span><span><b>${esc(ROLE_SHORT[r].charAt(0).toUpperCase() + ROLE_SHORT[r].slice(1))}</b><small>${esc(who)}</small></span></a>`; }).join('')}</div>`;
+const ihChips = (list, max = 8) => `<div class="ih-c">${list.slice(0, max).map(([h, l, c]) => { const st = c ? ` style="--c:${c}"` : ''; return h ? `<a href="#${h}"${st}>${esc(l)}</a>` : `<span${st}>${esc(l)}</span>`; }).join('')}${list.length > max ? `<span class="more">+${list.length - max} more</span>` : ''}</div>`;
+const infoHero = o => { const f = o.info;
+  return `<section class="hero ih${o.dark ? ' ih-dark' : ''}" style="--c:${o.c}"><div class="wrap">${crumbs(o.crumbs)}
+<div class="ih-top"><div>${o.chip ? `<a class="chipline" href="#${o.chip[2]}"><b>${esc(o.chip[0])}</b>${esc(o.chip[1])}</a>` : ''}<h1>${o.title}</h1></div>
+<div><p class="lede">${o.lede}</p><div class="ctas">${o.ctas || '<a class="btn" href="#demo">Book a demo</a>'}</div></div></div>
+<div class="ih-panel">
+  <div class="ih-screen">${o.vis}</div>
+  <div class="ih-mid"><div class="ih-nums">${f.stats.map(([a, b]) => `<div><b>${a}</b><span>${esc(b)}</span></div>`).join('')}</div>
+    ${f.facts ? `<p class="ih-k">${esc(f.factsT || 'What it does')}</p><ul class="ih-t">${f.facts.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div>
+  <div class="ih-meta">${f.rows.map(([k, h]) => `<div><p class="ih-k">${esc(k)}</p>${h}</div>`).join('')}</div>
+  ${f.jumps ? `<nav class="ih-jump" aria-label="On this page"><span>On this page</span>${f.jumps.map(([id, l]) => `<button type="button" data-jump="${id}">${esc(l)}</button>`).join('')}</nav>` : ''}
+</div></div></section>`; };
+const pHero = o => o.info ? infoHero(o) : `<section class="hero hv-hero ph${o.dark ? ' ph-dark' : ''}${o.vis ? '' : ' ph-solo'}" style="--c:${o.c}"><div class="wrap hv-grid">
+<div class="hv-copy">${crumbs(o.crumbs)}${o.chip ? `<a class="chipline" href="#${o.chip[2]}"><b>${esc(o.chip[0])}</b>${esc(o.chip[1])}</a>` : ''}
+<h1>${o.title}</h1><p class="lede">${o.lede}</p>
+${o.facts ? `<ul class="hv-facts">${o.facts.map(f => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}
+<div class="ctas">${o.ctas || '<a class="btn" href="#demo">Book a demo</a>'}</div></div>
+${o.vis ? (o.scene ? sceneStage(o) : `<div class="ph-stage ${o.stage || ''}">${o.vis}</div>`) : ''}</div></section>
+${o.stats ? statRow(o.stats) : ''}`;
+/* hero scene: a day-in-school illustration on a tinted disc, the product screen floating over it, and a WhatsApp alert */
+const SCENE = { students: '02-gate', attendance: '02-gate', fees: '10-homework', exams: '04-marks', communication: '10-homework', timetable: '03-class', hr: '04-marks', admissions: '09-dropoff', transport: '01-bus', library: '07-library', inventory: '06-lab', hostel: '10-homework', canteen: '05-canteen', reports: 'roles/principal', parentapp: '09-dropoff', website: '02-gate', multischool: 'roles/principal',
+  academic: '04-marks', career: '06-lab', engagement: '10-homework', health: '08-sports', social: '03-class', wellbeing: '09-dropoff',
+  'admin-portal': 'roles/principal', 'eduai-app': '01-bus', 'school-page': '02-gate', chains: 'roles/principal', integrations: '05-canteen' };
+const scImg = k => `media/${k.startsWith('roles/') ? k : 'day/' + k}.webp`;
+const sceneStage = o => { const [img, note, src = 'WhatsApp'] = o.scene; return `<div class="ph-stage ph-scene${o.vis.includes('class="win"') ? ' phs-wide' : ''}"><span class="phs-disc" aria-hidden="true"></span><img class="phs-img" src="${scImg(img)}" alt="" loading="eager" decoding="async"><div class="phs-ui">${o.vis}</div>${note ? `<div class="phs-note" aria-hidden="true">${src === 'WhatsApp' ? '<span class="ax-wa"></span>' : `<span class="phs-ic">${ic(src === 'AI insight' ? 'spark' : 'chart')}</span>`}<div><small>${esc(note[0])} · ${esc(src)}</small><p>${esc(note[1])}</p></div></div>` : ''}</div>`; };
+const statRow = st => `<section class="band h2band ph-stats"><div class="wrap"><div class="ostats">${st.map(([a, b], i) => `<div class="ost oc${i % 4 + 1}"><b>${a}</b><strong>${esc(b)}</strong></div>`).join('')}</div></div></section>`;
+/* split section head: eyebrow and title left, text and link right */
+const hd = (eb, title, text = '', link = '', id = '') => `<div class="shx"><div>${eb ? `<span class="eyebrow">${eb}</span>` : ''}<h2${id ? ` id="${id}"` : ''}>${title}</h2></div>${text || link ? `<div>${text ? `<p>${text}</p>` : ''}${link}</div>` : ''}</div>`;
+/* tinted card with a solid icon square, like the home product bento */
+const tcard = (icon, t, d, c, href = '', extra = '', kick = '') => { const tag = href ? `a href="#${href}"` : 'div';
+  return `<${tag} class="tc" style="--c:${c}">${kick ? `<small class="tk">${esc(kick)}</small>` : ''}${chip(icon)}<h3>${esc(t)}</h3>${d ? `<p>${esc(d)}</p>` : ''}${extra}${href ? '<span class="pt-go" aria-hidden="true">›</span>' : ''}</${href ? 'a' : 'div'}>`; };
+const modX = (m, kick = true) => tcard(m.icon, m.name, m.tag, modC(m.id), 'm-' + m.id, '', kick ? grpOf(m.id) : '');
+/* stacked head, for use inside a column */
+const hd1 = (eb, title, text = '') => `<div class="shx shx1"><div>${eb ? `<span class="eyebrow">${eb}</span>` : ''}<h2>${title}</h2>${text ? `<p>${text}</p>` : ''}</div></div>`;
+/* the seventeen modules as coloured icon squares, by group */
+const modCloud = () => `<div class="mcl" role="img" aria-label="The 17 EduAI modules, grouped into academics, operations, and engagement and platform">${GROUPS.map(([g, ids]) => `<div><p style="--c:${GRPC[g]}">${g}</p><div>${ids.map(id => `<a href="#m-${id}" style="--c:${GRPC[g]}" title="${esc(M[id].name)}">${ic(M[id].icon)}<span>${esc(M[id].name)}</span></a>`).join('')}</div></div>`).join('')}</div>`;
+const aiX = a => tcard(a.icon, a.name, a.quote + '.', AIC[a.id], 'a-' + a.id, '', a.phase);
+const prodX = p => tcard(p.icon, p.name, p.platform, PRODC[p.id], 'p-' + p.id, '', 'Product');
+/* dark AI cards for the navy band */
+const aiDk = a => `<a class="dc" href="#a-${a.id}" style="--c:${AIC[a.id]}">${chip(a.icon)}<small>${esc(a.phase)}</small><h3>${esc(a.name)}</h3><p>${esc(a.quote)}.</p><span class="pt-go" aria-hidden="true">›</span></a>`;
+/* people row: the same four people as the home page */
+const peopleRow = ids => `<div class="pr">${ids.map(id => { const [img, who, role, quote, c] = RPEOPLE[id]; return `<a class="prc" href="#${id}" style="--c:${c}"><span class="rf-av" style="background-image:url(media/roles/${img}.webp)" role="img" aria-label="${esc(who)}"></span><div><b>${esc(who)}</b><small>${esc(role)}</small><p>“${esc(quote)}”</p><span class="link">EduAI for ${esc(ROLE_SHORT[id])}</span></div></a>`; }).join('')}</div>`;
+const explore = (items, title = 'Keep exploring.') => `<section class="band xband"><div class="wrap">${hd('Keep exploring', title)}<div class="g3">${items.join('')}</div></div></section>`;
+const darkBand = (eb, title, text, inner, cls = '') => `<section class="band aiband phd ${cls}"><div class="wrap">${hd(eb, title, text)}${inner}</div></section>`;
+const crCard = (title, sub, rows) => `<div class="cr go still cr1"><div class="cr-rep"><div class="cr-head"><div><p class="cr-k">Compliance report</p><h3>${esc(title)}</h3><small>${esc(sub)}</small></div>
+<div class="cr-ring" aria-label="${rows.length} of ${rows.length} handled"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27" fill="none" stroke="#E6F5F2" stroke-width="7"/><circle class="cr-arc" cx="32" cy="32" r="27" fill="none" stroke="#0E8F7C" stroke-width="7" stroke-linecap="round" pathLength="100" transform="rotate(-90 32 32)"/></svg><b>${rows.length}/${rows.length}</b><small>handled</small></div></div>
+<ol class="cr-rows">${rows.map(([i, a, b], k) => `<li style="--i:${k}">${chip(i)}<div><b>${esc(a)}</b><span>${esc(b)}</span></div><em>Handled</em></li>`).join('')}</ol></div></div>`;
+const crSec = (title = 'Stored in India. Encrypted. Logged.') => `<div class="cr-sec"><div class="cr-shield" aria-hidden="true"><svg viewBox="0 0 120 140"><defs><linearGradient id="crg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4C74FF"/><stop offset="1" stop-color="#1638C9"/></linearGradient></defs><path d="M60 6l48 18v38c0 32-21 56-48 70C33 118 12 94 12 62V24z" fill="url(#crg2)"/><path d="M40 68l14 14 28-30" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+<p class="cr-k">Your school's data</p><h3>${title}</h3><ul>${[['Data region', 'India'], ['Encryption at rest', 'AES-256'], ['Encryption in transit', 'TLS 1.3'], ['Parental consent', 'DPDP Act'], ['Audit log', 'Every action, 3 years']].map(([a, b]) => `<li><span>${a}</span><b>${b}</b></li>`).join('')}</ul></div>`;
+const helpCard = (h = 'Didn’t find your question?', p = 'Ask us on the demo call. We answer every question, including pricing for your school.') => `<div class="fq-card"><div class="fq-avs">${['principal', 'teacher', 'parent'].map(n => `<span style="background-image:url(media/roles/${n}.webp)"></span>`).join('')}</div>
+<h3>${h}</h3><p>${p}</p><div class="ctas"><a class="btn light" href="#demo">Book a demo</a><a class="link" href="#faq">All questions</a></div></div>`;
+const tryBand = (t, sub, html, extra = '') => `<section class="band grey" id="try"><div class="wrap">${hd('<span class="pill t">Interactive · try it</span>', esc(t), sub ? esc(sub) : '', extra)}${html}</div></section>`;
+/* the home page's product bento, the growth stage and the onboarding timeline, shared */
+const bento = () => `<div class="pb">${PBENTO.map(([id, cls, line, who, vis]) => `<a class="pt ${cls}" href="#p-${id}"><div class="pt-h">${chip(PR[id].icon)}<div><h3>${esc(PR[id].name)}</h3><p>${esc(line)}</p><small>${esc(who)}</small></div></div><div class="pt-v">${vis()}</div><span class="pt-go" aria-hidden="true">›</span></a>`).join('')}</div>`;
+
+/* ---------- Modules index ---------- */
+const NFEAT = () => D.modules.reduce((k, m) => k + m.groups.reduce((a, g) => a + g.i.length, 0), 0);
+const NRULES = () => D.modules.reduce((k, m) => k + m.rules.length, 0);
+pages.modules = () => `${pHero({ c: '#2251FF', crumbs: [[null, 'Modules']], chip: ['Platform', '17 modules, one database', 'products'], title: 'Seventeen modules, built around Indian rules.', lede: 'RTE, UDISE+, APAAR, CBSE norms, state fee acts, GST and court rulings on fees are part of the product, not an afterthought. Every module feeds one database, so nothing is entered twice.', facts: ['One database', 'Indian rules built in', 'Parents told on WhatsApp'], ctas: '<a class="btn" href="#demo">Book a demo</a><a class="link" href="#mgrid">Browse modules</a>', vis: modCloud(), stats: [['17', 'connected modules'], [NFEAT() + '+', 'features'], [NRULES(), 'rules built in'], ['60+', 'WhatsApp updates']] })}
+<section class="band" id="mgrid"><div class="wrap">${hd('Find a module', 'Search every feature.', 'Type a word you use at school: TC, UPI, biometric, RTE. We show the modules that handle it.')}
+<label class="search" for="mq">${ic('search')}<input id="mq" type="search" placeholder="Search features: TC, UPI, biometric, RTE…" autocomplete="off"></label><p class="note" id="mqN" style="margin-top:12px;min-height:1.4em"></p>
+${GROUPS.map(([g, ids]) => `<div class="mgrp"><div class="mgh" style="--c:${GRPC[g]}"><h3>${g}</h3><span>${ids.length} modules</span></div><div class="g3">${ids.map(id => modX(M[id], false)).join('')}</div></div>`).join('')}</div></section>
+${darkBand('EduAI intelligence', 'The AI on top of every module.', 'Every module feeds one database. Six AI services read it and tell you which child needs help and why.', `<div class="dgr">${D.ai.map(aiDk).join('')}</div>`)}
+${explore([prodX(PR['admin-portal']), tcard('shield', 'Every rule, in one place', 'Search all ' + NRULES() + ' rules and the module that handles each.', '#0E8F7C', 'security', '', 'Security'), tcard('rocket', 'Live in under an hour', 'How a school goes from sign-up to live in one afternoon.', '#F59E0B', 'go-live', '', 'Onboarding')])}${ctaBand()}`;
 pages.modules.init = () => {
   $('#mq').addEventListener('input', e => {
     const q = e.target.value.toLowerCase().trim(); let n = 0;
-    $$('.mcard').forEach(c => { const m = M[c.getAttribute('href').slice(3)]; const hit = !q || [m.name, m.tag, m.intro, ...m.groups.flatMap(g => [g.t, ...g.i])].join(' ').toLowerCase().includes(q); c.style.display = hit ? '' : 'none'; n += hit; });
-    $$('.mgrp').forEach(g => g.style.display = $$('.mcard', g).some(c => c.style.display !== 'none') ? '' : 'none');
+    $$('#mgrid .tc').forEach(c => { const m = M[c.getAttribute('href').slice(3)]; const hit = !q || [m.name, m.tag, m.intro, ...m.groups.flatMap(g => [g.t, ...g.i])].join(' ').toLowerCase().includes(q); c.style.display = hit ? '' : 'none'; n += hit; });
+    $$('.mgrp').forEach(g => g.style.display = $$('.tc', g).some(c => c.style.display !== 'none') ? '' : 'none');
     $('#mqN').textContent = q ? (n ? `${n} module${n > 1 ? 's' : ''} match “${e.target.value}”.` : `No module mentions “${e.target.value}”. Ask us on the demo call.`) : '';
   });
 };
 
-/* Module detail */
+/* ---------- Module detail ---------- */
 const modPage = m => {
-  const i = D.modules.indexOf(m), prev = D.modules[(i + 16) % 17], next = D.modules[(i + 1) % 17];
-  const nf = m.groups.reduce((k, g) => k + g.i.length, 0);
+  const i = D.modules.indexOf(m), prev = D.modules[(i + 16) % 17], next = D.modules[(i + 1) % 17], c = modC(m.id), g = grpOf(m.id);
+  const nf = m.groups.reduce((k, x) => k + x.i.length, 0);
   const pic = MODMOCK[m.id] ? MODMOCK[m.id]() : MK.wa(m.wa.slice(0, 4));
   const tool = m.demo !== 'flow' && TOOLS.MOD[m.demo];
-  return `${hero({ crumbs: [['modules', 'Modules'], [null, m.name]], kick: 'Module', title: esc(m.name), lede: esc(m.intro), ctas: '<a class="btn" href="#demo">Book a demo</a><a class="link" href="#modules">All modules</a>', pic, facts: [[String(nf), 'features'], [String(m.wa.length), 'WhatsApp updates'], [String(m.rules.length), 'rules built in']] })}
-<nav class="subnav" aria-label="On this page"><div class="wrap">${[...(tool ? [['try', 'Try it']] : []), ['features', 'Features'], ['how', 'How it works'], ['messages', 'WhatsApp'], ['rules', 'Compliance']].map(([a, b]) => `<button data-jump="${a}">${b}</button>`).join('')}</div></nav>
-${tool ? tryS(tool.t, tool.s, tool.h(m), 'grey') : ''}
-<section class="band" id="features"><div class="wrap">${sh('', `Everything inside ${esc(m.name.toLowerCase())}.`, esc(m.tag))}
-<div class="fg">${m.groups.map(g => `<div class="card"><h3>${esc(g.t)}<small>${g.i.length}</small></h3>${ticks(g.i)}</div>`).join('')}</div></div></section>
-<section class="band grey" id="how"><div class="wrap"><div class="tryh"><div>${tool ? '' : '<span class="pill t">Interactive · try it</span>'}<h2>How it works.</h2><p class="lede">Press play, or tap any step, to watch the workflow and the WhatsApp messages it sends.</p></div><button class="btn" id="flP" type="button">▶ Play</button></div>
+  const ais = (MOD_AI[m.id] || []).map(a => A[a]), prods = prodsOf(m.id), roles = rolesOf(m.id);
+  const same = GROUPS.find(x => x[0] === g)[1].filter(x => x !== m.id);
+  const rules = [...new Map(m.rules.map(r => [r[0], r])).values()];
+  const jl = [...(tool ? [['try', 'Try it']] : []), ['features', 'Features'], ['how', 'How it works'], ['messages', 'WhatsApp'], ['rules', 'Compliance'], ['fit', 'Connected']];
+  return `${pHero({ c, info: { stats: [[nf, 'features'], [m.wa.length, 'WhatsApp updates'], [rules.length, 'laws and rules'], [m.flow.length, 'steps, start to finish']], factsT: 'What’s inside', facts: m.groups.slice(0, 4).map(x => x.t), rows: [['Laws and rules built in', ihChips(rules.map(r => ['rules', r[0]]), 6)], ['Who uses it', ihPeople(roles)], ['AI on top', ihChips(ais.map(a => ['a-' + a.id, a.name, AIC[a.id]]))], ['Where you find it', ihChips(prods.map(x => ['p-' + x, PR[x].name, PRODC[x]]))]], jumps: jl }, crumbs: [['modules', 'Modules'], [null, m.name]], chip: [g, 'One of 17 connected modules', 'modules'], title: esc(m.name), lede: esc(m.intro), ctas: `<a class="btn" href="#demo">Book a demo</a>${tool ? '<button class="link" type="button" data-jump="try">Try it yourself</button>' : '<a class="link" href="#modules">All modules</a>'}`, vis: pic })}
+${tool ? tryBand(tool.t, tool.s, tool.h(m)) : ''}
+<section class="band" id="features"><div class="wrap">${hd('What’s inside', `Everything inside ${esc(m.name.toLowerCase())}.`, esc(m.tag))}
+${showcase(m.groups.map((x, k) => [['layers', 'star', 'shield', 'chart', 'check', 'spark', 'grid', 'lock'][k % 8], x.t, x.i.length + ' features', `<div class="scx-list"><small>${esc(m.name)}</small><b>${esc(x.t)}</b>${ticks(x.i)}</div>`]), c, 'Features')}</div></section>
+<section class="band grey" id="how"><div class="wrap">${hd('How it works', 'From start to finish.', 'Press play, or tap any step, to watch the workflow and the WhatsApp messages it sends.', '<button class="btn" id="flP" type="button">▶ Play</button>')}
 <div class="g2 top-a">${steps(m.flow, 'fl', 'click')}<div>${MK.wa([], 'flF', 'Greenfield School')}</div></div></div></section>
-<section class="band" id="messages"><div class="wrap g2 top-a"><div>${sh('', 'What parents receive.', 'Sent automatically on WhatsApp the moment something happens, with SMS fallback for families without smartphones.')}${table(['Trigger', 'Message'], m.wa.map(([a, b]) => [esc(a), esc(b)]))}<p class="note" style="margin-top:12px">Sample names, amounts and dates.</p></div>${MK.wa(m.wa.slice(-4))}</div></section>
-<section class="band grey" id="rules"><div class="wrap">${sh('', 'The rules it follows for you.', '', `<a class="link" href="#security">Every rule across EduAI</a>`)}
-${table(['Rule', 'Requirement', 'How EduAI handles it'], m.rules.map(r => r.map(esc)))}</div></section>
+<section class="band" id="messages"><div class="wrap">${hd('On WhatsApp', 'What parents receive.', 'Sent automatically the moment something happens, with SMS fallback for families without smartphones.', '<a class="link" href="#whatsapp">All WhatsApp automation</a>')}
+<div class="g2 top-a"><div>${table(['Trigger', 'Message'], m.wa.map(([a, b]) => [esc(a), esc(b)]))}<p class="note" style="margin-top:12px">Sample names, amounts and dates.</p></div>${MK.wa(m.wa.slice(-4))}</div></div></section>
+<section class="band grey" id="rules"><div class="wrap">${hd('Compliance', 'The rules it follows for you.', `${rules.length} laws and board rules, handled inside ${esc(m.name.toLowerCase())}.`, '<a class="link" href="#security">Every rule across EduAI</a>')}
+${crCard(m.name, 'Indian laws and board rules, built into this module', rules.map(r => ['shield', r[0], r[2]]))}</div></section>
+${darkBand('Connected', 'Where it fits in your school.', `${esc(m.name)} shares one database with the rest of EduAI. Here is who uses it, where they find it, and the AI that learns from it.`, `<div class="fit">
+  <div><p class="fk">AI that learns from it</p>${ais.map(aiDk).join('')}</div>
+  <div><p class="fk">Who uses it</p>${roles.map(r => { const [img, who, role, , rc] = RPEOPLE[r]; return `<a class="fr" href="#${r}" style="--c:${rc}"><span class="rf-av" style="background-image:url(media/roles/${img}.webp)" aria-hidden="true"></span><span><b>${esc(R[r].name)}</b><small>${esc(who)}, ${esc(role.toLowerCase())}</small></span></a>`; }).join('')}
+  <p class="fk" style="margin-top:22px">Where you find it</p>${prods.map(p => `<a class="fr" href="#p-${p}" style="--c:${PRODC[p]}">${chip(PR[p].icon)}<span><b>${esc(PR[p].name)}</b><small>${esc(PR[p].platform)}</small></span></a>`).join('')}</div>
+</div>`, 'fitband" id="fit')}
+${explore(same.slice(0, 3).map(id => modX(M[id], false)), `More in ${g.toLowerCase()}.`)}
 <section class="band tight"><div class="wrap pn"><a class="card" href="#m-${prev.id}"><small>← Previous</small><b>${esc(prev.name)}</b></a><a class="card" href="#m-${next.id}"><small>Next →</small><b>${esc(next.name)}</b></a></div></section>${ctaBand()}`;
 };
 const player = (listSel, btnSel, label, gap) => {
@@ -486,103 +622,121 @@ const modInit = m => {
   if (m.demo !== 'flow' && TOOLS.MOD[m.demo]) TOOLS.MOD[m.demo].i(m);
 };
 
-/* AI */
-pages.ai = () => `${hero({ crumbs: [[null, 'AI services']], kick: 'EduAI intelligence', title: 'Six AI services that understand every child.', lede: 'The ERP is where your school runs. The AI is where it learns. Every service is built on data your school already records, gets sharper every year, and switches on only when you want it.', pic: `<div class="vis duo">${MK.concept()}${MK.radar()}</div>`, facts: [['6', 'AI dimensions'], ['4', 'rollout phases'], ['0', 'data sold, ever']] })}
-<section class="band"><div class="wrap">${sh('', 'Academic, career, family, health, social and emotional.', '', '', true)}<div class="g3">${D.ai.map(aiCard).join('')}</div></div></section>
-<section class="band grey"><div class="wrap g2 top-a"><div><h2>Why the ERP comes first.</h2><p class="lede">AI is only as good as its data. Because every module feeds one database, EduAI sees attendance, marks, activities, health and engagement together, for years. More schools on the platform means better AI for every school.</p></div>
-${steps([['ERP', 'Gets every process running on one platform.'], ['Data', 'Builds a rich, consented picture of each child over time.'], ['AI', 'Turns that picture into insight teachers and parents can act on.']])}</div></section>
-<section class="band"><div class="wrap">${sh('', 'Rolled out in phases.', 'Each service switches on per school when you are ready, and gets sharper the longer your data has been on EduAI.')}
-${table(['Phase', 'AI service', 'In one line'], D.ai.map(a => [esc(a.phase), `<a href="#a-${a.id}">${esc(a.name)}</a>`, esc(a.quote)]))}</div></section>
-<section class="band grey"><div class="wrap">${sh('', 'Responsible by design.', '', '', true)}<div class="g4">${tiles([['shield', 'Consent first', 'Parental consent captured at enrolment, under the DPDP Act.'], ['lock', 'Least access', 'Wellbeing signals go to counsellors only, never to students.'], ['heart', 'No diagnosis', 'Signals worth investigating, never labels on a child.'], ['globe', 'Stays in India', 'India-only hosting. Student data is never sold.']], 't')}</div></div></section>${ctaBand()}`;
+/* ---------- AI index ---------- */
+pages.ai = () => `${pHero({ dark: true, c: '#2251FF', crumbs: [[null, 'AI services']], chip: ['AI', 'Six services, one database', 'ai'], title: 'Six AI services that understand every child.', lede: 'The ERP is where your school runs. The AI is where it learns. Every service is built on data your school already records, gets sharper every year, and switches on only when you want it.', facts: ['Consent first', 'Data stays in India', 'No labels on a child'], ctas: '<a class="btn light" href="#demo">Book a demo</a><a class="link" href="#a-academic">Start with academic intelligence</a>', vis: `<div class="vis duo">${MK.concept()}${MK.radar()}</div>`, stats: [['6', 'AI services'], ['4', 'rollout phases'], ['1', 'database it learns from'], ['0', 'student data sold, ever']] })}
+<section class="band"><div class="wrap">${hd('Six services', 'Academic, career, family, health, social and emotional.', 'Each one answers a question schools ask every day, from “which concept is this class stuck on?” to “who needs a counsellor?”')}<div class="g3">${D.ai.map(aiX).join('')}</div></div></section>
+<section class="band grey"><div class="wrap">${hd('Why the ERP comes first', 'AI is only as good as its data.', 'Because every module feeds one database, EduAI sees attendance, marks, activities, health and engagement together, for years.')}
+<div class="g3 chainx">${[['grid', 'ERP', 'Gets every process running on one platform.', '#2251FF', ['attendance', 'exams', 'fees']], ['layers', 'Data', 'Builds a rich, consented picture of each child over time.', '#0E8F7C', ['students', 'library', 'canteen']], ['spark', 'AI', 'Turns that picture into insight teachers and parents can act on.', '#7C3AED', null]].map(([i, t, d, c, mods], k) => tcard(i, (k + 1) + '. ' + t, d, c, '', mods ? `<p class="tl2">${mods.map(id => `<a href="#m-${id}">${esc(M[id].name)}</a>`).join('')}</p>` : `<p class="tl2"><a href="#learning">How children learn</a><a href="#security">Privacy</a></p>`)).join('')}</div></div></section>
+${darkBand('Roadmap', 'Rolled out in phases.', 'Each service switches on per school when you are ready, and gets sharper the longer your data has been on EduAI.', `<div class="phx">${[...new Set(D.ai.map(a => a.phase.split(' · ')[0]))].map(ph => `<div class="phc"><p class="fk">${esc(ph)}</p>${D.ai.filter(a => a.phase.startsWith(ph)).map(a => `<a href="#a-${a.id}" style="--c:${AIC[a.id]}">${chip(a.icon)}<span><b>${esc(a.name)}</b><small>${esc(a.phase.split(' · ')[1])}</small></span></a>`).join('')}</div>`).join('')}</div>`)}
+<section class="band"><div class="wrap">${hd('Responsible by design', 'Built for children, with care.', '', '<a class="link" href="#security">Security and compliance</a>')}<div class="g4">${[['shield', 'Consent first', 'Parental consent captured at enrolment, under the DPDP Act.'], ['lock', 'Least access', 'Wellbeing signals go to counsellors only, never to students.'], ['heart', 'No diagnosis', 'Signals worth investigating, never labels on a child.'], ['globe', 'Stays in India', 'India-only hosting. Student data is never sold.']].map(([i, a, b]) => tcard(i, a, b, '#0E8F7C')).join('')}</div></div></section>
+${explore([tcard('school', 'How children learn', 'How EduAI follows NEP 2020 and CBSE from Class 1 to 12.', '#F59E0B', 'learning', '', 'NEP 2020'), tcard('users', 'EduAI for teachers', 'Concept-level insight on the class you teach.', roleC('for-teachers'), 'for-teachers', '', 'For you'), tcard('heart', 'EduAI for parents', 'Plain-language notes on how your child is doing.', roleC('for-parents'), 'for-parents', '', 'For you')])}${ctaBand()}`;
 
-const aiPage = a => `${hero({ crumbs: [['ai', 'AI services'], [null, a.name]], kick: esc(a.phase), title: esc(a.name), lede: esc(a.what), pic: card1(AIMOCK[a.id]), ctas: '<button class="btn" type="button" data-jump="try">Try it yourself</button><a class="link" href="#demo">Book a demo</a>' })}
-${tryS(TOOLS.AI[a.demo].t, TOOLS.AI[a.demo].s, TOOLS.AI[a.demo].h(a), 'grey')}
-<section class="band tight"><div class="wrap"><p style="font:700 clamp(30px,4vw,52px)/1.1 var(--fh);letter-spacing:-.03em;text-align:center;max-width:20ch;margin:0 auto">“${esc(a.quote)}.”</p></div></section>
-<section class="band grey"><div class="wrap g2 top-a"><div class="card"><h2 style="font-size:28px">What it does.</h2>${ticks(a.does)}</div><div class="card"><h2 style="font-size:28px">Key features.</h2>${ticks(a.features)}</div></div></section>
-<section class="band"><div class="wrap g2"><div><h2>The data it learns from.</h2><p class="lede">${esc(a.data)}</p></div><div class="panel"><p style="font-size:19px">All of it already lives in the EduAI ERP, so there is nothing extra for teachers to enter.</p><p class="mute" style="margin-top:12px">Hosted in India, with consent under the DPDP Act. Student data is never sold.</p><div class="ctas" style="margin-top:20px"><a class="link" href="#security">Security and privacy</a></div></div></div></section>
-<section class="band grey"><div class="wrap">${sh('', 'Other AI services.')}<div class="g3">${D.ai.filter(x => x !== a).slice(0, 3).map(aiCard).join('')}</div></div></section>${ctaBand()}`;
+/* ---------- AI detail ---------- */
+const aiPage = a => { const c = AIC[a.id], tool = TOOLS.AI[a.demo], feeds = aiMods(a.id), others = D.ai.filter(x => x !== a);
+  return `${pHero({ dark: true, c, info: { stats: [[a.does.length, 'things it does'], [a.features.length, 'key features'], [feeds.length, 'modules it reads'], [AI_ROLES[a.id].length, 'people it helps']], facts: a.does.slice(0, 4), rows: [['When', ihChips([[null, a.phase]])], ['Reads data from', ihChips(feeds.map(x => ['m-' + x.id, x.name, modC(x.id)]), 6)], ['Who it helps', ihPeople(AI_ROLES[a.id])], ['Privacy', '<p class="ih-p">Consented data only. Hosted in India. Signals for adults to act on, never labels on a child.</p>']], jumps: [['try', 'Try it'], ['does', 'What it does'], ['data', 'Data it reads'], ['who', 'Who it helps']] }, crumbs: [['ai', 'AI services'], [null, a.name]], chip: ['AI', a.phase, 'ai'], title: esc(a.name), lede: esc(a.what), ctas: '<button class="btn light" type="button" data-jump="try">Try it yourself</button><a class="link" href="#demo">Book a demo</a>', vis: AIMOCK[a.id]() })}
+${tryBand(tool.t, tool.s, tool.h(a))}
+<section class="band tight qband" style="--c:${c}"><div class="wrap"><p class="bq">“${esc(a.quote)}.”</p></div></section>
+<section class="band" id="does"><div class="wrap">${hd('What it does', 'From signal to action.', '')}<div class="g2 top-a">${tcard('spark', 'What it does', '', c, '', ticks(a.does))}${tcard('star', 'Key features', '', c, '', ticks(a.features))}</div></div></section>
+<section class="band grey" id="data"><div class="wrap">${hd('The data it learns from', 'Nothing extra for teachers to enter.', esc(a.data), '<a class="link" href="#security">Security and privacy</a>')}
+<div class="g3">${feeds.slice(0, 6).map(modX).join('')}</div></div></section>
+<section class="band" id="who"><div class="wrap">${hd('Who it helps', 'Insight for the people around the child.', '')}${peopleRow(AI_ROLES[a.id])}</div></section>
+${darkBand('More AI', 'The other five services.', 'All six read the same consented data, so each one makes the others sharper.', `<div class="dgr">${others.map(aiDk).join('')}</div>`)}${ctaBand()}`; };
 
-/* Products */
-pages.products = () => `${centerHero([[null, 'Products']], 'Five products. One school, fully connected.', 'EduAI gives every person in the school community the right tool: the admin portal for staff, one app for parents, teachers, students and drivers, a public school website, tools for school chains, and open integrations.', `<div class="ctas"><a class="btn" href="#demo">Book a demo</a></div>`)}
-<section class="band" style="padding-top:clamp(24px,3vw,48px)"><div class="wrap" style="display:grid;gap:clamp(96px,12vw,160px)">${D.products.map((p, i) => `<div class="g2"><div style="order:${i % 2}"><span class="eyebrow">${esc(p.platform)}</span><h2>${esc(p.name)}</h2><p class="lede">${esc(p.intro)}</p><p class="note" style="margin-top:16px">For ${esc(p.users.charAt(0).toLowerCase() + p.users.slice(1))}</p><div class="ctas"><a class="link" href="#p-${p.id}">Explore ${esc(p.name.toLowerCase())}</a></div></div><div>${PRODMOCK[p.id]()}</div></div>`).join('')}</div></section>${ctaBand()}`;
+/* ---------- Products ---------- */
+pages.products = () => `${pHero({ c: '#2251FF', crumbs: [[null, 'Products']], chip: ['Products', 'Five products, one school', 'products'], title: 'Five products. One school, fully connected.', lede: 'EduAI gives every person in the school community the right tool: the admin portal for staff, one app for parents, teachers, students and drivers, a public school website, tools for school chains, and open integrations.', facts: ['Web and mobile', 'Works on 2G', 'One login with OTP'], vis: PXAPPROVE() })}
+<section class="band grey prband"><div class="wrap">${hd('The products', 'Everything a school community touches.', 'Pick a product to see it up close.')}${bento()}</div></section>
+<section class="band"><div class="wrap" style="display:grid;gap:clamp(72px,9vw,120px)">${D.products.map((p, i) => `<div class="g2 prow"><div style="order:${i % 2}"><span class="eyebrow" style="color:${PRODC[p.id]}">${esc(p.platform)}</span><h2>${esc(p.name)}</h2><p class="lede">${esc(p.intro)}</p><ul class="hv-facts">${p.points.slice(0, 3).map(x => `<li>${esc(x[0])}</li>`).join('')}</ul><div class="ctas"><a class="link" href="#p-${p.id}">Explore ${esc(p.name.toLowerCase())}</a></div></div><div class="ph-stage" style="--c:${PRODC[p.id]}">${PRODMOCK[p.id]()}</div></div>`).join('')}</div></section>
+<section class="band grey"><div class="wrap">${hd('For everyone in school', 'One platform, four people.', 'See what EduAI looks like from each seat in the school.')}${peopleRow(Object.keys(RPEOPLE))}</div></section>${ctaBand()}`;
 const PRODTRY = {
   'admin-portal': ['Click around the admin portal.', 'Switch screens the way a principal does every morning.', () => TOOLS.portalHtml(), () => TOOLS.portalInit()],
   'eduai-app': ['Try the app.', 'Switch roles and screens: one app, four experiences.', () => TOOLS.appPhone('pApp'), () => TOOLS.appInit('pApp')],
   chains: ['Compare your branches.', 'Pick a metric to benchmark every branch side by side.', () => TOOLS.chainsHtml(), () => TOOLS.chainsInit()]
 };
 const PRODMODS = { 'admin-portal': ['reports', 'fees', 'attendance', 'admissions'], 'eduai-app': ['parentapp', 'communication', 'transport', 'canteen'], 'school-page': ['website', 'admissions'], chains: ['multischool', 'reports', 'fees'], integrations: ['fees', 'communication', 'transport', 'reports'] };
-const prodPage = p => { const tr = PRODTRY[p.id], isInt = p.id === 'integrations'; return `${hero({ crumbs: [['products', 'Products'], [null, p.name]], kick: esc(p.platform), title: esc(p.name), lede: esc(p.intro), ctas: '<a class="btn" href="#demo">Book a demo</a><a class="link" href="#products">All products</a>', pic: PRODMOCK[p.id](), facts: [['For', p.users]] })}
-${tr ? tryS(tr[0], tr[1], tr[2]()) : ''}
-<section class="band grey"><div class="wrap">${sh('', 'What you get.', '', '', true)}<div class="g3">${p.points.map(([a, b], i) => `<div class="card">${chip(['star', 'shield', 'rocket', 'wifi', 'layers', 'lock'][i], i % 2 ? 't' : '')}<h3>${esc(a)}</h3><p>${esc(b)}</p></div>`).join('')}</div></div></section>
-${isInt ? `<section class="band"><div class="wrap">${sh('', 'Connected to what Indian schools use.', `${TOOLS.INTEGRATIONS.length} integrations, plus an open API for anything else.`)}<div class="int">${TOOLS.INTEGRATIONS.map(([a, b]) => `<div><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('')}</div></div></section>` : ''}
-<section class="band ${isInt ? 'grey' : ''}"><div class="wrap">${sh('', 'Modules you’ll use here.')}<div class="g4">${PRODMODS[p.id].map(i => modCard(M[i])).join('')}</div></div></section>
-<section class="band ${isInt ? '' : 'grey'}"><div class="wrap">${sh('', 'Other products.')}<div class="g4">${D.products.filter(x => x !== p).map(x => `<a class="card" href="#p-${x.id}">${chip(x.icon)}<h3>${esc(x.name)}</h3><p>${esc(x.platform)}</p></a>`).join('')}</div></div></section>${ctaBand()}`; };
+const prodPage = p => { const tr = PRODTRY[p.id], isInt = p.id === 'integrations', c = PRODC[p.id], who = prodRoles(p.id);
+  return `${pHero({ c, info: { stats: [[p.points.length, 'key features'], [PRODMODS[p.id].length, 'modules inside'], [Math.max(who.length, 1), who.length === 1 ? 'role uses it' : 'roles use it'], [isInt ? TOOLS.INTEGRATIONS.length : '1', isInt ? 'integrations' : 'login, with OTP']], factsT: 'What you get', facts: p.points.slice(0, 4).map(x => x[0]), rows: [['Platform', ihChips([[null, p.platform]])], ['Modules inside', ihChips(PRODMODS[p.id].map(x => ['m-' + x, M[x].name, modC(x)]))], ...(who.length ? [['Who uses it', ihPeople(who)]] : []), ['Built for', `<p class="ih-p">${esc(p.users)}</p>`]], jumps: [...(tr ? [['try', 'Try it']] : []), ['inside', 'What you get'], ['pmods', 'Modules'], ...(who.length ? [['who', 'Who uses it']] : [])] }, crumbs: [['products', 'Products'], [null, p.name]], chip: ['Product', p.platform, 'products'], title: esc(p.name), lede: esc(p.intro), ctas: `<a class="btn" href="#demo">Book a demo</a>${tr ? '<button class="link" type="button" data-jump="try">Try it yourself</button>' : '<a class="link" href="#products">All products</a>'}`, vis: PRODMOCK[p.id]() })}
+${tr ? tryBand(tr[0], tr[1], tr[2]()) : ''}
+<section class="band" id="inside"><div class="wrap">${hd('What you get', `Inside ${esc(p.name.toLowerCase())}.`, 'For ' + esc(p.users.charAt(0).toLowerCase() + p.users.slice(1)) + '.')}${showcase(p.points.map(([a, b], i) => [['star', 'shield', 'rocket', 'wifi', 'layers', 'lock'][i % 6], a, b, scVis(a + ' ' + b, PRODMOCK[p.id])]), c, 'What you get')}</div></section>
+${isInt ? `<section class="band grey"><div class="wrap">${hd('Integrations', 'Connected to what Indian schools use.', `${TOOLS.INTEGRATIONS.length} integrations, plus an open API for anything else.`)}<div class="int">${TOOLS.INTEGRATIONS.map(([a, b]) => `<div><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('')}</div></div></section>` : ''}
+<section class="band ${isInt ? '' : 'grey'}" id="pmods"><div class="wrap">${hd('Modules', 'Modules you’ll use here.', '', '<a class="link" href="#modules">All 17 modules</a>')}<div class="g4">${PRODMODS[p.id].map(i => modX(M[i])).join('')}</div></div></section>
+${who.length ? `<section class="band ${isInt ? 'grey' : ''}" id="who"><div class="wrap">${hd('Who uses it', 'Built for the people who run the school.', '')}${peopleRow(who)}</div></section>` : ''}
+${explore(D.products.filter(x => x !== p).slice(0, 3).map(prodX), 'The other products.')}${ctaBand()}`; };
 
-/* Roles */
-const rolePage = r => `${hero({ crumbs: [[null, r.name]], kick: 'For ' + esc(r.name.toLowerCase()), title: esc(r.intro.split('.')[0]) + '.', lede: esc(r.intro.split('.').slice(1).join('.').trim()), pic: ROLEMOCK[r.id]() })}
-<section class="band grey"><div class="wrap">${sh('', 'What changes for you.', '', '', true)}<div class="g3">${r.wins.map(([a, b], i) => `<div class="card">${chip(['star', 'shield', 'rupee', 'users', 'chart', 'spark'][i], i === 5 ? 't' : '')}<h3>${esc(a)}</h3><p>${esc(b)}</p></div>`).join('')}</div></div></section>
-${r.id === 'for-principals' ? `<section class="band" id="try"><div class="wrap g2"><div><span class="eyebrow">Every morning</span><h2>Your morning dashboard.</h2><p class="lede">Everything that needs you, before the first bell.</p><div class="ctas"><a class="link" href="#p-admin-portal">Try the admin portal</a></div></div>${TOOLS.morning()}</div></section>` : `<section class="band" id="try"><div class="wrap g2"><div><span class="pill t">Interactive · try it</span><h2 style="margin-top:14px">Try the app.</h2><p class="lede">This is the EduAI app as ${esc(r.name.toLowerCase())} see it. Tap the tabs at the bottom of the phone.</p><div class="ctas"><a class="link" href="#p-eduai-app">See all four roles</a></div></div>${TOOLS.appPhone('rApp', false, { 'for-parents': 0, 'for-teachers': 1, 'for-students': 2 }[r.id])}</div></section>`}
-<section class="band grey"><div class="wrap">${sh('', 'Modules you’ll use most.')}<div class="g3">${r.mods.map(id => modCard(M[id])).join('')}</div></div></section>
-<section class="band"><div class="wrap">${sh('', 'EduAI for everyone else.')}<div class="g3">${D.roles.filter(x => x !== r).map(x => `<a class="card" href="#${x.id}">${chip(x.icon, 'a')}<h3>${esc(x.name)}</h3><p>${esc(x.intro)}</p></a>`).join('')}</div></div></section>${ctaBand()}`;
+/* ---------- Roles ---------- */
+const roleVis = r => { const sc = RFSCREENS.find(x => x[0] === r.id), [img, who] = RPEOPLE[r.id];
+  return `<div class="rvis"><img src="media/roles/${img}.webp" alt="${esc(who)}" width="320" height="400" decoding="async"><div class="rfx go still">${sc[1]()}</div></div>`; };
+const rolePage = r => { const c = roleC(r.id), [, who, role, quote] = RPEOPLE[r.id];
+  return `${pHero({ c, crumbs: [[null, r.name]], chip: ['For ' + ROLE_SHORT[r.id], `${who}, ${role.toLowerCase()}`, 'products'], title: esc(quote), lede: esc(r.intro), facts: r.wins.slice(0, 3).map(w => w[0]), vis: roleVis(r), stage: 'ph-role' })}
+<section class="band grey"><div class="wrap">${hd('What changes for you', `EduAI for ${esc(ROLE_SHORT[r.id])}.`, '')}${showcase(r.wins.map(([a, b], i) => [['star', 'shield', 'rupee', 'users', 'chart', 'spark'][i % 6], a, b, scVis(a + ' ' + b, ROLEMOCK[r.id])]), c, 'What changes for you')}</div></section>
+${r.id === 'for-principals' ? `<section class="band" id="try"><div class="wrap">${hd('Every morning', 'Your morning dashboard.', 'Everything that needs you, before the first bell.', '<a class="link" href="#p-admin-portal">Try the admin portal</a>')}<div class="g2">${TOOLS.morning()}${PXAPPROVE()}</div></div></section>` : `<section class="band" id="try"><div class="wrap">${hd('<span class="pill t">Interactive · try it</span>', 'Try the app.', `This is the EduAI app as ${esc(r.name.toLowerCase())} see it. Tap the tabs at the bottom of the phone.`, '<a class="link" href="#p-eduai-app">See all four roles</a>')}<div class="tryc">${TOOLS.appPhone('rApp', false, { 'for-parents': 0, 'for-teachers': 1, 'for-students': 2 }[r.id])}</div></div></section>`}
+<section class="band grey"><div class="wrap">${hd('Modules', 'Modules you’ll use most.', '', '<a class="link" href="#modules">All 17 modules</a>')}<div class="g3">${r.mods.map(id => modX(M[id])).join('')}</div></div></section>
+${darkBand('Made for you', 'Your products and AI.', 'Where you will find EduAI every day, and the AI services that work for you.', `<div class="fit"><div><p class="fk">AI for ${esc(ROLE_SHORT[r.id])}</p>${roleAI(r.id).map(aiDk).join('')}</div><div><p class="fk">Your products</p>${ROLE_PROD[r.id].map(p => `<a class="fr" href="#p-${p}" style="--c:${PRODC[p]}">${chip(PR[p].icon)}<span><b>${esc(PR[p].name)}</b><small>${esc(PR[p].platform)}</small></span></a>`).join('')}<p class="fk" style="margin-top:22px">Good to know</p><a class="fr" href="#security" style="--c:#0E8F7C">${chip('shield')}<span><b>Security and compliance</b><small>Data stays in India</small></span></a><a class="fr" href="#go-live" style="--c:#F59E0B">${chip('rocket')}<span><b>Go live in an hour</b><small>No IT team needed</small></span></a></div></div>`, 'fitband')}
+<section class="band"><div class="wrap">${hd('For everyone in school', 'EduAI for everyone else.', '')}${peopleRow(Object.keys(RPEOPLE).filter(x => x !== r.id))}</div></section>${ctaBand()}`; };
 
-/* Learning */
-pages.learning = () => `${hero({ crumbs: [[null, 'How children learn']], kick: 'NEP 2020 and CBSE', title: 'How children learn, from Class 1 to 12.', lede: 'Learning changes at every stage. EduAI follows NEP 2020 and CBSE norms so assessment, report cards and AI support fit the child in front of you.', pic: card1(MK.report) })}
-<section class="band grey"><div class="wrap"><div class="panel"><div class="split"><label for="lnR" style="font:700 clamp(24px,3vw,34px) var(--fh);letter-spacing:-.02em">Drag to grow: <span id="lnV">Class 6</span></label><span class="pill t" id="lnS"></span></div>
-<input class="slider" id="lnR" type="range" min="1" max="12" value="6"><div class="split note"><span>Class 1</span><span>Class 12</span></div><div id="lnO" style="margin-top:28px"></div></div></div></section>
-<section class="band"><div class="wrap g2"><div><h2>The NEP 2020 holistic progress card.</h2><p class="lede">More than marks: a 360-degree view built from data teachers already record, with self, peer and parent assessment.</p>${ticks(['Descriptive indicators in the early years, not marks and ranks', 'Teachers record observations in 2 minutes a week', 'Plain-language notes in Hindi or English'])}</div>
-<div class="vis"><div class="mk mc" role="img" aria-label="Sample NEP 2020 holistic progress card"><div class="mh"><div><small>Diya · Class 3-A</small><b>Holistic progress card · Term 1</b></div><span class="pl">NEP 2020</span></div>${[['Reading', 4], ['Numbers', 3], ['Curiosity', 5], ['Teamwork', 4], ['Health and fitness', 4], ['Self-assessment', 3]].map(([a, n]) => `<div class="sk"><span>${a}</span><b style="font-weight:600">${['', 'Needs improvement', 'Good', 'Good', 'Very good', 'Excellent'][n]}</b><div class="pg"><i style="width:${n * 20}%"></i></div></div>`).join('')}<small class="mn">Sample card</small></div></div></div></section>
-<section class="band grey"><div class="wrap g2"><div class="vis">${MK.concept()}</div><div><h2>Inside an EduAI classroom.</h2><p class="lede">Children raise their hands, the teacher works through fractions, and EduAI quietly builds a picture of each child’s understanding: which concept is secure and which needs another look.</p></div></div></section>
-<section class="band"><div class="wrap">${sh('', 'Learning happens everywhere.', 'EduAI connects what happens in every part of school life.', '', true)}<div class="g3">${[['school', 'In class', 'Concept-level insights show the exact misconception to fix next.', 'exams'], ['book', 'In the library', 'Reading levels and recommendations build lifelong readers.', 'library'], ['heart', 'On the field', 'Fitness and sports data feed the health dashboard.', 'a-health'], ['spark', 'In the lab', 'Practicals and projects count towards internal assessment.', 'exams'], ['phone', 'At home', 'Homework, results and practice plans reach parents.', 'parentapp'], ['compass', 'Over the years', 'Aptitude mapping finds each child’s genius zone.', 'a-career']].map(([i, a, b, l], k) => `<a class="card" href="#${l.startsWith('a-') ? l : 'm-' + l}">${chip(i, k % 3 === 1 ? 't' : k % 3 === 2 ? 'a' : '')}<h3>${a}</h3><p>${b}</p></a>`).join('')}</div>
-<div class="ctas" style="justify-content:center"><a class="btn" href="#a-academic">See academic intelligence</a><a class="link" href="#a-career">Try career mapping</a></div></div></section>${ctaBand()}`;
-pages.learning.init = () => {
-  const r = $('#lnR');
-  const run = () => { const c = +r.value, s = D.stages.find(st => c >= st.r[0] && c <= st.r[1]); $('#lnV').textContent = 'Class ' + c; $('#lnS').textContent = s.name;
-    $('#lnO').innerHTML = `<div class="g2 top-a" style="gap:40px"><div><h3 style="font-size:26px">${esc(s.name)}</h3><p class="lede" style="margin-top:8px">${esc(s.how)}</p><div style="margin-top:24px;padding:20px 22px;border-radius:20px;background:var(--teal50)"><b style="color:var(--teal)">How EduAI helps at this stage</b><p style="margin-top:6px">${esc(s.ai)}</p></div></div><div><b style="font-family:var(--fh);font-size:19px">How they are assessed</b>${ticks(s.assess)}</div></div>`; };
-  r.addEventListener('input', run); run();
-};
+/* ---------- Learning ---------- */
+pages.learning = () => `${pHero({ c: '#0E8F7C', crumbs: [[null, 'How children learn']], chip: ['NEP 2020', 'and CBSE norms, built in', 'a-academic'], title: 'How children learn, from Class 1 to 12.', lede: 'Learning changes at every stage. EduAI follows NEP 2020 and CBSE norms so assessment, report cards and AI support fit the child in front of you.', facts: ['5 stages', 'Holistic progress card', 'Hindi and English notes'], vis: MK.report() })}
+<section class="band grband" aria-labelledby="grH"><div class="wrap">${hd('Five stages', 'Built around how children actually learn.', 'From play in Class 1 to stream choices in Class 11, EduAI changes with each stage. Drag to watch Amit grow.', '', 'grH')}${growHtml()}</div></section>
+<section class="band grey"><div class="wrap g2"><div>${hd1('Holistic progress card', 'More than marks.', 'A 360-degree view built from data teachers already record, with self, peer and parent assessment.')}${ticks(['Descriptive indicators in the early years, not marks and ranks', 'Teachers record observations in 2 minutes a week', 'Plain-language notes in Hindi or English'])}<div class="ctas"><a class="link" href="#m-exams">Exams and report cards</a></div></div>
+<div class="ph-stage" style="--c:#0E8F7C"><div class="mk mc" role="img" aria-label="Sample NEP 2020 holistic progress card"><div class="mh"><div><small>Diya · Class 3-A</small><b>Holistic progress card · Term 1</b></div><span class="pl">NEP 2020</span></div>${[['Reading', 4], ['Numbers', 3], ['Curiosity', 5], ['Teamwork', 4], ['Health and fitness', 4], ['Self-assessment', 3]].map(([a, n]) => `<div class="sk"><span>${a}</span><b style="font-weight:600">${['', 'Needs improvement', 'Good', 'Good', 'Very good', 'Excellent'][n]}</b><div class="pg"><i style="width:${n * 20}%"></i></div></div>`).join('')}<small class="mn">Sample card</small></div></div></div></section>
+${darkBand('In the classroom', 'Inside an EduAI classroom.', 'The teacher works through fractions, and EduAI quietly builds a picture of each child’s understanding: which concept is secure and which needs another look.', `<div class="aipane phpane"><div class="aiscr">${MK.concept()}</div><div class="aitxt"><p class="aiq">From marks to meaning.</p><p class="aiw">${esc(A.academic.what)}</p><ul>${A.academic.does.slice(0, 3).map(d => `<li>${esc(d)}</li>`).join('')}</ul><a class="link" href="#a-academic">Learn about academic intelligence</a></div></div>`)}
+<section class="band"><div class="wrap">${hd('Everywhere', 'Learning happens everywhere.', 'EduAI connects what happens in every part of school life.')}<div class="g3">${[['school', 'In class', 'Concept-level insights show the exact misconception to fix next.', 'm-exams', '#2251FF'], ['book', 'In the library', 'Reading levels and recommendations build lifelong readers.', 'm-library', '#2251FF'], ['heart', 'On the field', 'Fitness and sports data feed the health dashboard.', 'a-health', AIC.health], ['spark', 'In the lab', 'Practicals and projects count towards internal assessment.', 'm-exams', '#0E8F7C'], ['phone', 'At home', 'Homework, results and practice plans reach parents.', 'm-parentapp', '#7C3AED'], ['compass', 'Over the years', 'Aptitude mapping finds each child’s genius zone.', 'a-career', AIC.career]].map(([i, a, b, l, c]) => tcard(i, a, b, c, l)).join('')}</div></div></section>
+${explore([aiX(A.academic), aiX(A.career), tcard('users', 'EduAI for teachers', 'Attendance in seconds, marks from your phone, insight on your class.', roleC('for-teachers'), 'for-teachers', '', 'For you')])}${ctaBand()}`;
+pages.learning.init = () => grInit();
 
-/* WhatsApp */
-pages.whatsapp = () => `${hero({ crumbs: [[null, 'WhatsApp automation']], kick: 'WhatsApp-native', title: 'Parents hear from school on WhatsApp, the moment it matters.', lede: 'More than 60 automatic messages across the school year, each triggered by something real in the ERP. SMS and voice-call fallback for families without smartphones, and each parent in their own language.', pic: MK.wa(M.transport.wa.slice(0, 4)), facts: [['60+', 'automatic triggers'], ['9:30 AM', 'absence alerts by'], ['12', 'languages']] })}
-<section class="band grey"><div class="wrap">${sh('', 'Play a message journey.', 'Pick a part of school life and watch the messages arrive.')}
+/* ---------- WhatsApp ---------- */
+pages.whatsapp = () => `${pHero({ c: '#0E8F7C', crumbs: [[null, 'WhatsApp automation']], chip: ['WhatsApp', 'Native, not bolted on', 'm-communication'], title: 'Parents hear from school on WhatsApp, the moment it matters.', lede: 'More than 60 automatic messages across the school year, each triggered by something real in the ERP. SMS and voice-call fallback for families without smartphones, and each parent in their own language.', facts: ['No manual sending', 'SMS fallback', '12 languages'], vis: MK.wa(M.transport.wa.slice(0, 4)), stats: [['60+', 'automatic triggers'], ['9:30', 'AM: absence alerts by'], ['12', 'Indian languages'], ['0', 'messages typed by staff']] })}
+<section class="band grey"><div class="wrap">${hd('Message journeys', 'Play a message journey.', 'Pick a part of school life and watch the messages arrive.')}
 <div class="seg" id="waSeg" role="group" aria-label="Message category">${Object.keys(D.wa).map(k => `<button aria-pressed="false" data-k="${esc(k)}">${esc(k)}</button>`).join('')}</div>
 <div class="g2 top-a" style="margin-top:40px"><div id="waT"></div><div>${MK.wa([], 'waF')}</div></div></div></section>
-<section class="band"><div class="wrap">${sh('', 'Smart about real families.', '', '', true)}<div class="g3">${M.communication.groups.find(g => g.t === 'Edge cases handled').i.map((x, i) => `<div class="card">${chip(['users', 'heart', 'globe', 'lock', 'phone', 'shield'][i], 't')}<h3>${esc(x)}</h3></div>`).join('')}</div></div></section>${ctaBand()}`;
+${darkBand('Every message has a source', 'Sent by the module that knows.', 'Each WhatsApp message is triggered by something real in a module, so it is always correct and on time.', `<div class="dgr">${Object.entries(WA_MOD).map(([k, id]) => `<a class="dc" href="#m-${id}" style="--c:${modC(id)}">${chip(M[id].icon)}<small>${D.wa[k].length} messages</small><h3>${esc(k)}</h3><p>From ${esc(M[id].name.toLowerCase())}.</p><span class="pt-go" aria-hidden="true">›</span></a>`).join('')}<a class="dc" href="#m-communication" style="--c:#7C3AED">${chip('chat')}<small>Circulars and broadcasts</small><h3>Communication</h3><p>Everything else the school sends.</p><span class="pt-go" aria-hidden="true">›</span></a></div>`)}
+<section class="band"><div class="wrap">${hd('Real families', 'Smart about real families.', '')}${showcase(M.communication.groups.find(g => g.t === 'Edge cases handled').i.map((x, i) => [['users', 'heart', 'globe', 'lock', 'phone', 'shield'][i % 6], x, '', MK.wa(M.communication.wa.slice(i % 3, i % 3 + 3))]), '#0E8F7C', 'Real families')}</div></section>
+${explore([modX(M.communication), modX(M.parentapp), tcard('heart', 'EduAI for parents', 'Know your child’s day without calling the school.', roleC('for-parents'), 'for-parents', '', 'For you')])}${ctaBand()}`;
 pages.whatsapp.init = () => {
   const set = k => { $$('#waSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k)); $('#waT').innerHTML = table(['Trigger', 'What the parent gets'], D.wa[k].map(([a, b]) => [esc(a), esc(b)])); clearT(); const f = $('#waF'); f.innerHTML = '';
     D.wa[k].forEach(([a, b], i) => later(() => { f.insertAdjacentHTML('beforeend', MK.bubble(a, b, '')); while (f.children.length > 5) f.firstElementChild.remove(); }, RM ? 0 : i * 800)); };
   $('#waSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) set(b.dataset.k); }); set(Object.keys(D.wa)[0]);
 };
 
-/* Security */
-pages.security = () => { const all = D.modules.flatMap(m => m.rules.map(r => [...r, m])); return `${hero({ crumbs: [[null, 'Security and compliance']], kick: 'Security and compliance', title: 'Your children’s data, protected like it should be.', lede: 'India-only hosting, strong encryption, consent under the DPDP Act, and every Indian education rule built into the modules that need it.', pic: card1(MK.sec), facts: [['AES-256', 'encryption at rest'], ['TLS 1.3', 'in transit'], ['3+ yrs', 'audit log retention']] })}
-<section class="band grey"><div class="wrap">${sh('', 'Security and privacy.', '', '', true)}<div class="g3">${tiles(SECURITY)}</div></div></section>
-<section class="band"><div class="wrap">${sh('', 'Compliance built in.', '', '', true)}<div class="g4">${tiles(TRUST, 't')}</div></div></section>
-<section class="band grey"><div class="wrap">${sh('', 'Every rule, and where EduAI handles it.', `${all.length} rules across 17 modules. Search by law, board or topic.`)}
-<label class="search" for="secQ" style="margin-bottom:24px;background:var(--bg)">${ic('search')}<input id="secQ" type="search" placeholder="Search: RTE, CBSE, GST, POCSO…" autocomplete="off"></label>
-${table(['Rule', 'Requirement', 'How EduAI handles it', 'Module'], all.map(([a, b, c, m]) => [esc(a), esc(b), esc(c), `<a href="#m-${m.id}">${esc(m.name)}</a>`]), 'secT')}</div></section>${ctaBand()}`; };
+/* ---------- Security ---------- */
+pages.security = () => { const all = D.modules.flatMap(m => m.rules.map(r => [...r, m])); return `${pHero({ c: '#2251FF', crumbs: [[null, 'Security and compliance']], chip: ['Trust', 'Compliance built in', 'security'], title: 'Your children’s data, protected like it should be.', lede: 'India-only hosting, strong encryption, consent under the DPDP Act, and every Indian education rule built into the modules that need it.', facts: ['India-only hosting', 'DPDP Act consent', 'Annual security audits'], vis: crSec(), stage: 'ph-dk', stats: [['AES-256', 'encryption at rest'], ['TLS 1.3', 'in transit'], ['3 yrs', 'audit log kept'], [all.length, 'rules built in']] })}
+<section class="band"><div class="wrap">${hd('Security and privacy', 'Protected at every layer.', '')}${showcase(SECURITY.map(([i, a, b]) => [i, a, b, MK.sec()]), '#2251FF', 'Security')}</div></section>
+<section class="band grey crband"><div class="wrap">${hd('Compliance', 'Indian laws and board rules, handled.', 'The same report every EduAI school gets.', '<a class="link" href="#for-principals">EduAI for principals</a>')}${crCard('Greenfield School', 'Indian laws and board rules, built into the software', TRUST)}</div></section>
+<section class="band"><div class="wrap">${hd('Every rule', 'Every rule, and where EduAI handles it.', `${all.length} rules across 17 modules. Search by law, board or topic.`)}
+<label class="search" for="secQ" style="margin-bottom:24px">${ic('search')}<input id="secQ" type="search" placeholder="Search: RTE, CBSE, GST, POCSO…" autocomplete="off"></label>
+${table(['Rule', 'Requirement', 'How EduAI handles it', 'Module'], all.map(([a, b, c, m]) => [esc(a), esc(b), esc(c), `<a href="#m-${m.id}">${esc(m.name)}</a>`]), 'secT')}</div></section>
+${explore([modX(M.multischool), aiX(A.wellbeing), tcard('chat', 'Questions schools ask', 'Data, consent, hosting and more.', '#7C3AED', 'faq', '', 'FAQ')])}${ctaBand()}`; };
 pages.security.init = () => $('#secQ').addEventListener('input', e => { const q = e.target.value.toLowerCase(); $$('#secT tbody tr').forEach(tr => tr.style.display = tr.textContent.toLowerCase().includes(q) ? '' : 'none'); });
 
-/* Go live */
-pages['go-live'] = () => `<section class="hero home"><div class="wrap">${crumbs([[null, 'Go live in an hour']])}<p class="bigc">&lt;1 hour</p><h1 style="font-size:clamp(32px,4.4vw,56px);margin-top:16px;max-width:18ch">From sign-up to a live school.</h1><p class="lede">No months-long implementation and no IT team. Your admin follows a guided wizard, uploads Excel templates, and parents get their login on WhatsApp the same day.</p>
-<div class="g4" style="margin-top:64px;text-align:left">${tiles([['globe', 'No installs', 'The admin portal runs in any browser; the app is on Play Store and App Store.'], ['lock', 'No passwords', 'Everyone logs in with OTP and a school code.'], ['exam', 'Excel templates', 'Students, staff and fees come in from simple templates.'], ['chat', 'Same-day parents', 'Every parent gets a welcome and their login on WhatsApp.']])}</div></div></section>
-<section class="band grey"><div class="wrap"><div class="tryh"><div><span class="pill t">Interactive · try it</span><h2>Seven steps, one afternoon.</h2><p class="lede">Press play, or tap any step, to watch a typical setup and the WhatsApp messages it sends.</p></div><button class="btn" id="glP" type="button">▶ Play onboarding</button></div>
-<div class="g2 top-a">${steps(ONBOARD, 'glS', 'click')}<div style="position:sticky;top:110px"><div class="clock" id="glClock" aria-live="polite">0 min</div><p class="note" style="text-align:center;margin:8px 0 24px">elapsed in a typical setup</p>${MK.wa([], 'glF', 'EduAI')}</div></div></div></section>${ctaBand('Ready when you are.')}`;
-pages['go-live'].init = () => TOOLS.goLiveInit();
+/* ---------- Go live ---------- */
+pages['go-live'] = () => `${pHero({ c: '#F59E0B', crumbs: [[null, 'Go live in an hour']], chip: ['Onboarding', 'No IT team needed', 'go-live'], title: 'From sign-up to a live school, in under an hour.', lede: 'No months-long implementation and no IT team. Your admin follows a guided wizard, uploads Excel templates, and parents get their login on WhatsApp the same day.', facts: ['No installs', 'No passwords', 'Same-day parents'], vis: `<div class="bigclock"><b>&lt;1</b><span>hour</span><small>from sign-up to live</small></div>`, stage: 'ph-clock' })}
+<section class="band grey obband" aria-labelledby="obH"><div class="wrap">${hd('Onboarding', 'One afternoon, start to finish.', 'Watch a typical school go live.', '', 'obH')}${obHtml()}</div></section>
+<section class="band"><div class="wrap">${hd('Why it is fast', 'Nothing to install. Nothing to remember.', '')}${showcase([['globe', 'No installs', 'The admin portal runs in any browser; the app is on Play Store and App Store.'], ['lock', 'No passwords', 'Everyone logs in with OTP and a school code.'], ['exam', 'Excel templates', 'Students, staff and fees come in from simple templates.'], ['chat', 'Same-day parents', 'Every parent gets a welcome and their login on WhatsApp.']].map(([i, a, b]) => [i, a, b, scVis(a + ' ' + b)]), '#F59E0B', 'Why it is fast')}</div></section>
+<section class="band grey"><div class="wrap">${hd('<span class="pill t">Interactive · try it</span>', 'Seven steps, one afternoon.', 'Press play, or tap any step, to watch a typical setup and the WhatsApp messages it sends.', '<button class="btn" id="glP" type="button">▶ Play onboarding</button>')}
+<div class="g2 top-a">${steps(ONBOARD, 'glS', 'click')}<div style="position:sticky;top:110px"><div class="clock" id="glClock" aria-live="polite">0 min</div><p class="note" style="text-align:center;margin:8px 0 24px">elapsed in a typical setup</p>${MK.wa([], 'glF', 'EduAI')}</div></div></div></section>
+${explore([prodX(PR['admin-portal']), tcard('chat', 'Questions schools ask', 'Moving data, boards, languages and support.', '#7C3AED', 'faq', '', 'FAQ'), tcard('rocket', 'Book a demo', 'See it with your own school’s setup.', '#F59E0B', 'demo', '', 'Next step')], 'Ready for the next step?')}${ctaBand('Ready when you are.')}`;
+pages['go-live'].init = () => { TOOLS.goLiveInit(); obInit(); };
 
-/* Why */
-pages.why = () => `${centerHero([[null, 'Why EduAI']], 'Why schools choose EduAI.', 'A complete school platform built around Indian rules, WhatsApp-native for parents, live in under an hour, and the only one with six AI services that understand every child.', `<div class="ctas"><a class="btn" href="#demo">Book a demo</a></div>${MK.hero()}`)}
-<section class="band grey"><div class="wrap"><div class="g3">${WHY.map(([i, a, b], k) => `<div class="card">${chip(i, k === 0 ? 't' : '')}<h3>${a}</h3><p>${b}</p></div>`).join('')}</div></div></section>
-<section class="band"><div class="wrap" style="max-width:980px">${sh('', 'EduAI compared with a typical school ERP.', '', '', true)}
-${table(['Capability', 'EduAI', 'Typical school ERP'], [['AI narrative report cards', 'No'], ['Concept-level answer-sheet analysis', 'No'], ['Career and aptitude mapping', 'Rare'], ['Parent engagement score', 'No'], ['NEP 2020 holistic progress card', 'Partial'], ['Cashless canteen wallet', 'Rare'], ['Deep WhatsApp integration', 'Partial'], ['Go live in under an hour', 'Weeks'], ['Offline support', 'Rare'], ['APAAR ID and RTE built in', 'Partial'], ['Tally integration', 'Sometimes'], ['Multi-board support', 'Often']].map(([a, c]) => [esc(a), '<span class="yes">✓ Yes</span>', `<span class="mute">${c}</span>`]))}</div></section>${ctaBand()}`;
+/* ---------- Why ---------- */
+pages.why = () => `${pHero({ c: '#2251FF', crumbs: [[null, 'Why EduAI']], chip: ['Why EduAI', 'Six reasons schools switch', 'why'], title: 'Why schools choose EduAI.', lede: 'A complete school platform built around Indian rules, WhatsApp-native for parents, live in under an hour, and the only one with six AI services that understand every child.', facts: ['17 modules', '6 AI services', 'Live in under an hour'], vis: `<div class="vis duo">${MK.att()}${MK.receipt()}</div>`, stats: [['10 sec', 'to take attendance'], ['<1 hr', 'from sign-up to live'], ['60+', 'WhatsApp updates'], ['12', 'Indian languages']] })}
+<section class="band"><div class="wrap">${hd('Six reasons', 'What makes EduAI different.', '')}<div class="g3">${WHY.map(([i, a, b], k) => tcard(i, a, b, ['#7C3AED', '#F59E0B', '#0E8F7C', '#2251FF', '#DB2777', '#2251FF'][k], ['ai', 'go-live', 'whatsapp', 'security', 'faq', 'ai'][k])).join('')}</div></div></section>
+<section class="band grey"><div class="wrap">${hd('Compared', 'EduAI and a typical school ERP.', 'Please check any claim with us on the demo call.')}
+<div class="cmp">${table(['Capability', 'EduAI', 'Typical school ERP'], [['AI narrative report cards', 'No'], ['Concept-level answer-sheet analysis', 'No'], ['Career and aptitude mapping', 'Rare'], ['Parent engagement score', 'No'], ['NEP 2020 holistic progress card', 'Partial'], ['Cashless canteen wallet', 'Rare'], ['Deep WhatsApp integration', 'Partial'], ['Go live in under an hour', 'Weeks'], ['Offline support', 'Rare'], ['APAAR ID and RTE built in', 'Partial'], ['Tally integration', 'Sometimes'], ['Multi-board support', 'Often']].map(([a, c]) => [esc(a), '<span class="yes">✓ Yes</span>', `<span class="mute">${c}</span>`]))}</div></div></section>
+<section class="band"><div class="wrap">${hd('For everyone in school', 'Better for every person in it.', '')}${peopleRow(Object.keys(RPEOPLE))}</div></section>
+${explore([tcard('grid', 'All 17 modules', 'Fees, attendance, exams, transport and more.', '#2251FF', 'modules', '', 'Platform'), tcard('spark', 'Six AI services', 'From marks to meaning, for every child.', '#7C3AED', 'ai', '', 'AI'), tcard('rocket', 'Go live in an hour', 'How a school goes live in one afternoon.', '#F59E0B', 'go-live', '', 'Onboarding')])}${ctaBand()}`;
 
-/* FAQ */
-pages.faq = () => `${centerHero([[null, 'FAQ']], 'Questions schools ask.', 'Cost, setup, boards, data, languages and more. Anything else, ask us on the demo call.')}
-<section class="band" style="padding-top:0"><div class="wrap" style="max-width:880px"><div class="faq">${D.faq.map(faqItem).join('')}</div></div></section>${ctaBand()}`;
+/* ---------- FAQ ---------- */
+pages.faq = () => `${pHero({ c: '#7C3AED', crumbs: [[null, 'FAQ']], chip: ['FAQ', D.faq.length + ' questions answered', 'faq'], title: 'Questions schools ask.', lede: 'Cost, setup, boards, data, languages and more. Anything else, ask us on the demo call.', facts: ['Setup', 'Data and safety', 'Features'] })}
+<section class="band grey fqband"><div class="wrap fq">
+<aside class="fq-help"><span class="eyebrow">Still curious?</span><h2 id="fqH">Ask us anything.</h2>${helpCard()}</aside>
+<div class="fq-main"><div class="fq-chips" role="group" aria-label="Filter questions">${FQCATS.map(([c], i) => `<button type="button" data-c="${i}" aria-pressed="${i === 0}">${esc(c)}</button>`).join('')}</div>
+<div class="faq fq-list">${D.faq.map((f, i) => `<details data-c="${FQCATS.findIndex(c => c[1].includes(i))}"${i === 0 ? ' open' : ''}><summary>${esc(f[0])}</summary><p>${esc(f[1])}</p></details>`).join('')}</div></div></div></section>
+${explore([tcard('shield', 'Security and compliance', 'Hosting, encryption, consent and every rule.', '#2251FF', 'security', '', 'Trust'), tcard('rocket', 'Go live in an hour', 'What setup looks like, step by step.', '#F59E0B', 'go-live', '', 'Onboarding'), tcard('star', 'Why EduAI', 'How EduAI compares with a typical school ERP.', '#0E8F7C', 'why', '', 'Compare')])}${ctaBand()}`;
+pages.faq.init = () => fqInit();
 
 /* Demo */
 const fld = (id, label, type, req) => `<div class="fld"><label for="${id}">${label}${req ? ' <span aria-hidden="true" style="color:var(--red)">*</span>' : ''}</label><input id="${id}" type="${type}" ${req ? 'required' : ''} autocomplete="${{ 'f-name': 'name', 'f-phone': 'tel', 'f-email': 'email', 'f-city': 'address-level2', 'f-school': 'organization' }[id] || 'off'}"><p class="err">${type === 'tel' ? 'Enter a 10-digit mobile number.' : 'Please fill this in.'}</p></div>`;
 const sel = (id, label, opts) => `<div class="fld"><label for="${id}">${label}</label><select id="${id}">${opts.map(o => `<option>${o}</option>`).join('')}</select></div>`;
-pages.demo = () => `<section class="hero"><div class="wrap">${crumbs([[null, 'Book a demo']])}<h1 style="max-width:16ch">See EduAI with your own school’s setup.</h1><p class="lede">Tell us about your school. Our admin team will call you, show you a live demo and share a plan that fits your school. We are onboarding a first group of CBSE and ICSE private schools now.</p></div></section>
+pages.demo = () => `${pHero({ c: '#2251FF', crumbs: [[null, 'Book a demo']], chip: ['Book a demo', 'Onboarding the first group of schools', 'go-live'], title: 'See EduAI with your own school’s setup.', lede: 'Tell us about your school. Our admin team will call you, show you a live demo and share a plan that fits your school. We are onboarding a first group of CBSE and ICSE private schools now.', facts: ['A call within one working day', 'Your board and fee heads', 'No obligation'], ctas: '<a class="btn" href="#lead">Request a call back</a><a class="link" href="#go-live">How onboarding works</a>' })}
 <section class="band" style="padding-top:0"><div class="wrap g2 top-a" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)">
 <form class="form" id="lead" novalidate>
 ${fld('f-school', 'School name', 'text', true)}${fld('f-city', 'City', 'text', true)}${fld('f-name', 'Your name', 'text', true)}
@@ -593,7 +747,7 @@ ${sel('f-board', 'Board', ['CBSE', 'ICSE', 'State board', 'IB', 'IGCSE', 'Multip
 <div class="full split"><button class="btn" type="submit">Request a call back</button><span class="note">Fields marked * are required.</span></div>
 <div id="done" role="status" class="full"></div></form>
 <div><h2 style="font-size:28px;margin-bottom:28px">What happens next.</h2>${steps([['We call you', 'Our admin team calls you on the number you give.'], ['Live demo with your setup', 'Your board, your classes, your fee heads.'], ['A plan that fits', 'Tailored to your school’s size, branches and the services you choose.']])}
-<div class="panel" style="margin-top:12px">${ticks(['Live in under an hour once you decide', 'Data hosted in India, DPDP Act compliant', 'CBSE, ICSE, IB, IGCSE and 30 state boards'])}</div></div></div></section>`;
+<div class="panel" style="margin-top:12px">${ticks(['Live in under an hour once you decide', 'Data hosted in India, DPDP Act compliant', 'CBSE, ICSE, IB, IGCSE and 30 state boards'])}</div>${helpCard('Questions before the call?', 'Read the answers to what schools ask most, or ask us anything on the call.')}</div></div></section>`;
 pages.demo.init = () => $('#lead').addEventListener('submit', async e => {
   e.preventDefault(); let ok = true;
   ['f-school', 'f-city', 'f-name', 'f-phone'].forEach(id => { const el = document.getElementById(id), v = el.value.trim(); const bad = !v || (id === 'f-phone' && v.replace(/\D/g, '').length < 10); el.parentElement.classList.toggle('bad', bad); el.setAttribute('aria-invalid', bad); if (bad && ok) { el.focus(); ok = false; } });
@@ -617,11 +771,12 @@ const route = () => {
   try {
     if (h.startsWith('m-') && M[h.slice(2)]) { const m = M[h.slice(2)]; html = modPage(m); init = () => modInit(m); title = m.name + ' · EduAI'; }
     else if (h.startsWith('a-') && A[h.slice(2)]) { const a = A[h.slice(2)]; html = aiPage(a); init = () => { jumps(); TOOLS.AI[a.demo].i(a); }; title = a.name + ' · EduAI'; }
-    else if (h.startsWith('p-') && PR[h.slice(2)]) { const p = PR[h.slice(2)]; html = prodPage(p); init = PRODTRY[p.id] && PRODTRY[p.id][3]; title = p.name + ' · EduAI'; }
+    else if (h.startsWith('p-') && PR[h.slice(2)]) { const p = PR[h.slice(2)]; html = prodPage(p); init = () => { jumps(); PRODTRY[p.id] && PRODTRY[p.id][3](); }; title = p.name + ' · EduAI'; }
     else if (R[h]) { html = rolePage(R[h]); init = () => TOOLS.appInit('rApp'); title = 'EduAI for ' + ROLE_SHORT[h]; }
     else { if (!pages[h]) h = 'home'; html = pages[h](); init = pages[h].init; title = TITLES[h]; }
     app.innerHTML = `<div class="enter">${html}</div>`; document.title = title; window.scrollTo(0, 0);
     if (init) init();
+    scxInit();
   } catch (err) { console.error(err); app.innerHTML = `<section class="band"><div class="wrap"><h1>Something went wrong.</h1><p class="lede">Please go back to the <a href="#home">home page</a>.</p></div></section>`; }
 };
 $('#skip').addEventListener('click', e => { e.preventDefault(); app.focus(); });

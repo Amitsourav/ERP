@@ -128,13 +128,49 @@ ${rng('d', 'Days late on this instalment', 0, 0, 45)}</div>
     [['Home', [['h', 'Next class', 'Science · 10:30'], ['', 'Practise today', 'Fractions · 15 min']]], ['Homework', [['', 'Maths', 'Worksheet 4 · upload photo'], ['', 'English', 'Essay · submitted']]], ['Library', [['', 'Borrowed', 'Wings of Fire · due Fri']]], ['Results', [['h', 'Skill radar', 'Logic ▲ · Fractions ▼']]]],
     [['Trip', [['h', 'Route 4 · Bus DL 1P 4521', 'Start trip'], ['', 'Students', '42 assigned · 0 boarded']]], ['Stops', [['', 'Today', '● Depot 7:00  ● Sector 18 7:30  ● Sector 21 7:42  ○ School 8:00']]], ['SOS', [['r', 'Emergency', 'SOS alerts admin, parents and police']]], ['Profile', [['', 'Licence', 'Valid till 2029']]]]
   ];
-  const appPhone = (id, withSeg = true, role = 0) => `<div class="appx">${withSeg ? seg(id + 'R', ROLES, role, 'Choose a role') : ''}<div class="phone" style="max-width:300px;width:100%"><div class="mk ap live" id="${id}" data-r="${role}" data-t="0"></div></div><p class="note" style="text-align:center">Tap the tabs at the bottom of the phone. Sample data.</p></div>`;
-  const appInit = id => { const el = $('#' + id); if (!el) return;
+  /* who holds the phone, and what happens behind each screen: [what it does, [notification from, text], [[link, label]...]] */
+  const RWHO = [
+    ['Priya Sourav', 'Parent of Amit, Class 6-B', 'parent', '#F59E0B', 'for-parents', 'EduAI for parents'],
+    ['Mrs Iyer', 'Maths teacher, Class 6-B', 'teacher', '#0E8F7C', 'for-teachers', 'EduAI for teachers'],
+    ['Amit Sourav', 'Student, Class 6-B', 'student', '#7C3AED', 'for-students', 'EduAI for students'],
+    ['Ramesh Kumar', 'Driver, Route 4', '', '#0891B2', 'm-transport', 'Transport module']
+  ];
+  const SINFO = [
+    [['Everything about Amit today, on one screen: attendance, bus, homework and canteen.', ['Attendance', 'Amit marked present at 7:46 AM.'], [['m-attendance', 'Attendance'], ['m-transport', 'Transport'], ['m-canteen', 'Canteen and wallet']]],
+     ['Pay by UPI or card in two taps. The receipt, with GSTIN and QR, arrives on WhatsApp.', ['Fees', '₹12,500 received. Receipt PDF attached.'], [['m-fees', 'Fee management']]],
+     ['The bus on a live map, with an alert a few minutes before your stop.', ['Transport', 'Bus is 5 minutes from Sector 21. Please be ready.'], [['m-transport', 'Transport']]],
+     ['Report cards with an AI remark in plain Hindi or English, not just grades.', ['Exams', 'Term 1 report card for Amit is ready.'], [['m-exams', 'Exams and report cards'], ['a-academic', 'Academic intelligence']]]],
+    [['Today’s classes, a substitution, and the concept the class is struggling with.', ['Timetable', 'Period 3 substitution: 7-A Maths, Room 12.'], [['m-timetable', 'Timetable'], ['m-attendance', 'Attendance']]],
+     ['Marks go in from the phone. Report cards and parent updates fill themselves.', ['Exams', '31 of 38 marks saved for Unit test 2.'], [['m-exams', 'Exams and report cards']]],
+     ['See who has submitted. Reminders to parents go out on their own.', ['Homework', 'Reminder sent to 7 parents at 6 PM.'], [['m-communication', 'Communication']]],
+     ['Parents can message the teacher, only within the quiet hours the school sets.', ['Communication', 'New message from Priya Sourav (Amit, 6-B).'], [['m-communication', 'Communication']]]],
+    [['The next class, and a short practice plan made for what Amit got wrong.', ['EduAI', 'Your 15-minute fractions practice is ready.'], [['a-academic', 'Academic intelligence'], ['m-timetable', 'Timetable']]],
+     ['Upload a photo of the work. The teacher sees it straight away.', ['Homework', 'English essay submitted to Mrs Iyer.'], [['m-communication', 'Communication']]],
+     ['Borrowed books, due dates and reading suggestions.', ['Library', 'Wings of Fire is due back on Friday.'], [['m-library', 'Library']]],
+     ['A skill radar shows strengths and gaps, so the next step is clear.', ['EduAI', 'Logic is up 12% this term.'], [['m-exams', 'Exams and report cards'], ['a-career', 'Career and aptitude mapping']]]],
+    [['Start the trip and every parent on the route is told, with no calls.', ['Transport', 'Trip started. 42 parents notified.'], [['m-transport', 'Transport']]],
+     ['Every stop in order, with timings, and who boards where.', ['Transport', 'Sector 18 reached. 6 students boarded.'], [['m-transport', 'Transport']]],
+     ['One press alerts the admin, parents on the route and the police.', ['Safety', 'SOS drill logged for Route 4.'], [['m-transport', 'Transport'], ['security', 'Security and compliance']]],
+     ['Licence and police verification, tracked for compliance.', ['HR', 'Police verification valid till 2028.'], [['m-hr', 'HR and payroll'], ['m-transport', 'Transport']]]]
+  ];
+  const appPhone = (id, withSeg = true, role = 0) => `<div class="appx">${withSeg ? seg(id + 'R', ROLES, role, 'Choose a role') : ''}<div class="ax" id="${id}X" style="--c:${RWHO[role][3]}">
+<aside class="axp ax-l"><div class="ax-who" data-w></div><p class="ax-k">Screens</p><div class="ax-list" data-l role="group" aria-label="Choose a screen"></div><a class="link" data-h href="#"></a></aside>
+<div class="phone"><div class="mk ap live" id="${id}" data-r="${role}" data-t="0"></div></div>
+<aside class="axp ax-r" aria-live="polite"><p class="ax-k">Behind this screen</p><div data-i></div></aside>
+</div><p class="note" style="text-align:center">Tap the phone, or pick a screen from the list. Sample data.</p></div>`;
+  const appInit = id => { const el = $('#' + id); if (!el) return; const X = $('#' + id + 'X');
+    const side = () => { if (!X) return; const r = +el.dataset.r, t = +el.dataset.t, w = RWHO[r], s = SCR[r], f = SINFO[r][t];
+      X.style.setProperty('--c', w[3]);
+      $('[data-w]', X).innerHTML = `<span class="ax-av"${w[2] ? ` style="background-image:url(media/roles/${w[2]}.webp)"` : ''} aria-hidden="true">${w[2] ? '' : w[0][0]}</span><div><b>${w[0]}</b><small>${w[1]}</small></div>`;
+      $('[data-l]', X).innerHTML = s.map((x, i) => `<button type="button" data-t="${i}" aria-pressed="${i === t}"><i>${i + 1}</i><span><b>${x[0]}</b><small>${SINFO[r][i][0].split(/[.:,]/)[0]}</small></span></button>`).join('');
+      const h = $('[data-h]', X); h.href = '#' + w[4]; h.textContent = w[5];
+      $('[data-i]', X).innerHTML = `<h3>${s[t][0]}</h3><p>${f[0]}</p><div class="ax-n"><span class="ax-wa" aria-hidden="true"></span><div><small>${f[1][0]} · Greenfield School</small><p>${f[1][1]}</p></div><time>now</time></div><p class="ax-k">Powered by</p><div class="ax-m">${f[2].map(([h, l]) => `<a href="#${h}">${l}</a>`).join('')}</div>`; };
     const draw = () => { const r = +el.dataset.r, t = +el.dataset.t, s = SCR[r];
       el.innerHTML = `<div class="sb"><span>9:41</span><span>●●● 4G</span></div><div class="ah"><i class="av">${ROLES[r][0]}</i><div><small>${ROLES[r]} · Greenfield School</small><b>${s[t][0]}</b></div></div>
 <div class="scr">${s[t][1].map(([k, a, b]) => k === 'h' ? `<div class="h1c"><small>${a}</small><b>${b}</b></div>` : k === 'd' ? `<div class="c1 dk" style="text-align:center"><b>${b}</b></div>` : k === 'r' ? `<div class="c1" style="background:#E5484D;text-align:center"><b style="color:#fff;font-size:7cqw">SOS</b><small style="color:#fff">${b}</small></div>` : `<div class="c1"><small>${a}</small><b>${b}</b></div>`).join('')}</div>
-<div class="tb" role="tablist">${s.map((x, i) => `<button type="button" role="tab" aria-selected="${i === t}" data-t="${i}" class="${i === t ? 'on' : ''}"><i></i>${x[0]}</button>`).join('')}</div>`; };
+<div class="tb" role="tablist">${s.map((x, i) => `<button type="button" role="tab" aria-selected="${i === t}" data-t="${i}" class="${i === t ? 'on' : ''}"><i></i>${x[0]}</button>`).join('')}</div>`; side(); };
     el.addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b && b !== el) { el.dataset.t = b.dataset.t; draw(); } });
+    if (X) $('[data-l]', X).addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) { el.dataset.t = b.dataset.t; draw(); } });
     const sg = $('#' + id + 'R'); if (sg) sg.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; segOn(id + 'R', b); el.dataset.r = b.dataset.i; el.dataset.t = 0; draw(); });
     draw(); };
   MOD.app = { t: 'Tap through the app', s: 'Switch roles and screens: one app, four experiences.', h: () => appPhone('mApp'), i: () => appInit('mApp') };
