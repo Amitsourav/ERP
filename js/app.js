@@ -564,13 +564,14 @@ const bento = () => `<div class="pb">${PBENTO.map(([id, cls, line, who, vis]) =>
 /* ---------- Modules index ---------- */
 const NFEAT = () => D.modules.reduce((k, m) => k + m.groups.reduce((a, g) => a + g.i.length, 0), 0);
 const NRULES = () => D.modules.reduce((k, m) => k + m.rules.length, 0);
-pages.modules = () => `${pHero({ c: '#2251FF', crumbs: [[null, 'Modules']], chip: ['Platform', '17 modules, one database', 'products'], title: 'Seventeen modules, built around Indian rules.', lede: 'RTE, UDISE+, APAAR, CBSE norms, state fee acts, GST and court rulings on fees are part of the product, not an afterthought. Every module feeds one database, so nothing is entered twice.', facts: ['One database', 'Indian rules built in', 'Parents told on WhatsApp'], ctas: '<a class="btn" href="#demo">Book a demo</a><a class="link" href="#mgrid">Browse modules</a>', vis: modCloud(), stats: [['17', 'connected modules'], [NFEAT() + '+', 'features'], [NRULES(), 'rules built in'], ['60+', 'WhatsApp updates']] })}
+pages.modules = () => `${pHero({ c: '#2251FF', crumbs: [[null, 'Modules']], chip: ['Platform', '17 modules, one database', 'products'], title: 'Seventeen modules, built around Indian rules.', lede: 'RTE, UDISE+, APAAR, CBSE norms, state fee acts, GST and court rulings on fees are part of the product, not an afterthought. Every module feeds one database, so nothing is entered twice.', facts: ['One database', 'Indian rules built in', 'Parents told on WhatsApp'], ctas: '<a class="btn" href="#demo">Book a demo</a><button class="link" type="button" data-jump="mgrid">Browse modules</button>', vis: modCloud(), stats: [['17', 'connected modules'], [NFEAT() + '+', 'features'], [NRULES(), 'rules built in'], ['60+', 'WhatsApp updates']] })}
 <section class="band" id="mgrid"><div class="wrap">${hd('Find a module', 'Search every feature.', 'Type a word you use at school: TC, UPI, biometric, RTE. We show the modules that handle it.')}
 <label class="search" for="mq">${ic('search')}<input id="mq" type="search" placeholder="Search features: TC, UPI, biometric, RTE…" autocomplete="off"></label><p class="note" id="mqN" style="margin-top:12px;min-height:1.4em"></p>
 ${GROUPS.map(([g, ids]) => `<div class="mgrp"><div class="mgh" style="--c:${GRPC[g]}"><h3>${g}</h3><span>${ids.length} modules</span></div><div class="g3">${ids.map(id => modX(M[id], false)).join('')}</div></div>`).join('')}</div></section>
 ${darkBand('EduAI intelligence', 'The AI on top of every module.', 'Every module feeds one database. Six AI services read it and tell you which child needs help and why.', `<div class="dgr">${D.ai.map(aiDk).join('')}</div>`)}
 ${explore([prodX(PR['admin-portal']), tcard('shield', 'Every rule, in one place', 'Search all ' + NRULES() + ' rules and the module that handles each.', '#0E8F7C', 'security', '', 'Security'), tcard('rocket', 'Live in under an hour', 'How a school goes from sign-up to live in one afternoon.', '#F59E0B', 'go-live', '', 'Onboarding')])}${ctaBand()}`;
 pages.modules.init = () => {
+  jumps();
   $('#mq').addEventListener('input', e => {
     const q = e.target.value.toLowerCase().trim(); let n = 0;
     $$('#mgrid .tc').forEach(c => { const m = M[c.getAttribute('href').slice(3)]; const hit = !q || [m.name, m.tag, m.intro, ...m.groups.flatMap(g => [g.t, ...g.i])].join(' ').toLowerCase().includes(q); c.style.display = hit ? '' : 'none'; n += hit; });
@@ -736,7 +737,7 @@ pages.faq.init = () => fqInit();
 /* Demo */
 const fld = (id, label, type, req) => `<div class="fld"><label for="${id}">${label}${req ? ' <span aria-hidden="true" style="color:var(--red)">*</span>' : ''}</label><input id="${id}" type="${type}" ${req ? 'required' : ''} autocomplete="${{ 'f-name': 'name', 'f-phone': 'tel', 'f-email': 'email', 'f-city': 'address-level2', 'f-school': 'organization' }[id] || 'off'}"><p class="err">${type === 'tel' ? 'Enter a 10-digit mobile number.' : 'Please fill this in.'}</p></div>`;
 const sel = (id, label, opts) => `<div class="fld"><label for="${id}">${label}</label><select id="${id}">${opts.map(o => `<option>${o}</option>`).join('')}</select></div>`;
-pages.demo = () => `${pHero({ c: '#2251FF', crumbs: [[null, 'Book a demo']], chip: ['Book a demo', 'Onboarding the first group of schools', 'go-live'], title: 'See EduAI with your own school’s setup.', lede: 'Tell us about your school. Our admin team will call you, show you a live demo and share a plan that fits your school. We are onboarding a first group of CBSE and ICSE private schools now.', facts: ['A call within one working day', 'Your board and fee heads', 'No obligation'], ctas: '<a class="btn" href="#lead">Request a call back</a><a class="link" href="#go-live">How onboarding works</a>' })}
+pages.demo = () => `${pHero({ c: '#2251FF', crumbs: [[null, 'Book a demo']], chip: ['Book a demo', 'Onboarding the first group of schools', 'go-live'], title: 'See EduAI with your own school’s setup.', lede: 'Tell us about your school. Our admin team will call you, show you a live demo and share a plan that fits your school. We are onboarding a first group of CBSE and ICSE private schools now.', facts: ['A call within one working day', 'Your board and fee heads', 'No obligation'], ctas: '<button class="btn" type="button" data-jump="lead">Request a call back</button><a class="link" href="#go-live">How onboarding works</a>' })}
 <section class="band" style="padding-top:0"><div class="wrap g2 top-a" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)">
 <form class="form" id="lead" novalidate>
 ${fld('f-school', 'School name', 'text', true)}${fld('f-city', 'City', 'text', true)}${fld('f-name', 'Your name', 'text', true)}
@@ -748,7 +749,7 @@ ${sel('f-board', 'Board', ['CBSE', 'ICSE', 'State board', 'IB', 'IGCSE', 'Multip
 <div id="done" role="status" class="full"></div></form>
 <div><h2 style="font-size:28px;margin-bottom:28px">What happens next.</h2>${steps([['We call you', 'Our admin team calls you on the number you give.'], ['Live demo with your setup', 'Your board, your classes, your fee heads.'], ['A plan that fits', 'Tailored to your school’s size, branches and the services you choose.']])}
 <div class="panel" style="margin-top:12px">${ticks(['Live in under an hour once you decide', 'Data hosted in India, DPDP Act compliant', 'CBSE, ICSE, IB, IGCSE and 30 state boards'])}</div>${helpCard('Questions before the call?', 'Read the answers to what schools ask most, or ask us anything on the call.')}</div></div></section>`;
-pages.demo.init = () => $('#lead').addEventListener('submit', async e => {
+pages.demo.init = () => { jumps(); $('#lead').addEventListener('submit', async e => {
   e.preventDefault(); let ok = true;
   ['f-school', 'f-city', 'f-name', 'f-phone'].forEach(id => { const el = document.getElementById(id), v = el.value.trim(); const bad = !v || (id === 'f-phone' && v.replace(/\D/g, '').length < 10); el.parentElement.classList.toggle('bad', bad); el.setAttribute('aria-invalid', bad); if (bad && ok) { el.focus(); ok = false; } });
   if (!ok) return;
@@ -758,7 +759,7 @@ pages.demo.init = () => $('#lead').addEventListener('submit', async e => {
   try { const r = await fetch(FORM_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }); if (!r.ok) throw 0;
     done.innerHTML = `<div class="ok"><b>Thank you, ${esc(data.name)}.</b> Our admin team will call you on ${esc(data.phone)} to set up your demo.</div>`; e.target.reset(); }
   catch { done.innerHTML = `<div class="ok" style="background:color-mix(in srgb,var(--red) 12%,transparent)">Something went wrong sending your request. Please try again.</div>`; }
-});
+}); };
 
 /* ---------- router ---------- */
 const TITLES = { home: 'EduAI school platform', modules: 'Modules · EduAI', ai: 'AI services · EduAI', products: 'Products · EduAI', learning: 'How children learn · EduAI', whatsapp: 'WhatsApp automation · EduAI', security: 'Security and compliance · EduAI', 'go-live': 'Go live in an hour · EduAI', why: 'Why EduAI', faq: 'FAQ · EduAI', demo: 'Book a demo · EduAI' };
